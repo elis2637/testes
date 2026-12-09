@@ -1,0 +1,2615 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UniTrilha IA | Estudos Adaptativos para o Ensino Superior</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome para Ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- PDF.js para extração local de texto de PDFs no navegador -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            300: '#a5b4fc',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col">
+
+    <!-- Notificação Toast Customizada -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Barra de Navegação Superior -->
+    <header class="sticky top-0 z-40 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+            <!-- Logo -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-brand-600 to-cyan-500 flex items-center justify-center text-white shadow-lg shadow-brand-500/30 shrink-0">
+                    <i class="fa-solid fa-graduation-cap text-lg"></i>
+                </div>
+                <div>
+                    <span class="font-display font-extrabold text-xl tracking-tight bg-gradient-to-r from-brand-600 to-cyan-600 dark:from-brand-400 dark:to-cyan-400 bg-clip-text text-transparent">UniTrilha IA</span>
+                    <span class="hidden sm:inline-block ml-2 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-100 text-brand-700 dark:bg-brand-900/50 dark:text-brand-300">Ensino Superior</span>
+                </div>
+            </div>
+
+            <!-- Controles Centrais: Objetivo Acadêmico e Timer Pomodoro -->
+            <div class="hidden lg:flex items-center gap-3">
+                <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                    <i class="fa-solid fa-bullseye text-cyan-500 text-sm"></i>
+                    <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Meta:</span>
+                    <select id="academic-target" onchange="updateAcademicTarget()" class="bg-transparent text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer">
+                        <option value="PROVAS">Provas & Semestre (P1/P2)</option>
+                        <option value="ENADE">ENADE / Exame de Ordem</option>
+                        <option value="POS">Pós-Graduação / Mestrado</option>
+                        <option value="PESQUISA">Seminários & Artigos</option>
+                    </select>
+                </div>
+
+                <!-- Mini Pomodoro -->
+                <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                    <i class="fa-regular fa-clock text-brand-600 dark:text-brand-400 text-sm"></i>
+                    <span id="pomodoro-display" class="font-mono text-xs font-bold w-11 text-center">25:00</span>
+                    <button onclick="togglePomodoro()" id="pomodoro-btn" class="text-xs bg-brand-600 hover:bg-brand-700 text-white px-2 py-0.5 rounded-lg transition" title="Iniciar/Pausar Foco">
+                        <i class="fa-solid fa-play"></i>
+                    </button>
+                    <button onclick="resetPomodoro()" class="text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 px-1" title="Reiniciar">
+                        <i class="fa-solid fa-rotate-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Controles Direitos: IA PDF Studio, Guia de Uso, Recalibrar, Zerar Tudo e Tema -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button onclick="openPdfStudioModal()" class="text-xs font-semibold px-2.5 sm:px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition flex items-center gap-1.5 whitespace-nowrap" title="Enviar PDFs para a IA gerar trilhas e questões">
+                    <i class="fa-solid fa-file-pdf text-xs"></i>
+                    <span>Meus PDFs</span>
+                    <span id="header-pdf-count" class="px-1.5 py-0.5 rounded-md bg-white/20 text-[10px] font-bold leading-none">0/8</span>
+                </button>
+
+                <button onclick="openHelpModal()" class="text-xs font-semibold px-2.5 sm:px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition flex items-center gap-1.5 whitespace-nowrap" title="Manual de Utilização">
+                    <i class="fa-solid fa-circle-question text-xs text-brand-600 dark:text-brand-400"></i>
+                    <span class="hidden sm:inline">Guia</span>
+                </button>
+
+                <button onclick="openDiagnosticModal()" class="text-xs font-semibold px-2.5 sm:px-3 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/20 transition flex items-center gap-1.5 whitespace-nowrap" title="Calibragem Diagnóstica">
+                    <i class="fa-solid fa-wand-magic-sparkles text-xs"></i>
+                    <span id="calibration-btn-label" class="hidden md:inline">Calibrar</span>
+                </button>
+
+                <button onclick="openResetModal()" class="text-xs font-semibold px-2.5 sm:px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/20 transition flex items-center gap-1.5 whitespace-nowrap" title="Zerar todo o progresso e PDFs">
+                    <i class="fa-solid fa-rotate-left text-xs"></i>
+                    <span class="hidden md:inline">Zerar</span>
+                </button>
+
+                <button onclick="toggleDarkMode()" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition shrink-0" aria-label="Alternar Tema">
+                    <i id="theme-icon" class="fa-solid fa-moon text-xs"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- Banner de Status Adaptativo & Métricas -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-8">
+            <!-- Card de Boas-Vindas e Status do Algoritmo -->
+            <div class="lg:col-span-8 bg-gradient-to-br from-slate-900 via-indigo-950 to-brand-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-indigo-950/20 relative overflow-hidden flex flex-col justify-between border border-indigo-800/40">
+                <div class="absolute -right-10 -top-10 w-64 h-64 bg-cyan-400/10 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute right-6 bottom-6 opacity-10 text-8xl pointer-events-none">
+                    <i class="fa-solid fa-microchip"></i>
+                </div>
+
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-sm text-xs font-medium mb-4 border border-white/10">
+                        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                        <span id="adaptive-engine-status">IA Acadêmica Ativa • Foco em <strong id="banner-exam-name">Provas & Semestre (P1/P2)</strong></span>
+                    </div>
+                    <h1 class="font-display text-2xl sm:text-3xl font-bold mb-2">Trilhas adaptativas a partir dos seus materiais.</h1>
+                    <p id="adaptive-recommendation-text" class="text-indigo-100 text-sm sm:text-base max-w-2xl leading-relaxed">
+                        Envie até <strong>8 PDFs</strong> (apostilas, artigos ou slides) em <em>Meus PDFs</em> para gerar questões inéditas nos níveis fácil, médio e difícil, ou explore as trilhas universitárias abaixo.
+                    </p>
+                </div>
+
+                <div class="mt-6 pt-5 border-t border-white/15 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-5 sm:gap-6">
+                        <div>
+                            <p class="text-[11px] text-indigo-300 uppercase tracking-wider font-semibold">Nível Atual</p>
+                            <p id="user-global-level" class="font-display text-lg sm:text-xl font-bold">Aguardando Diagnóstico</p>
+                        </div>
+                        <div class="h-8 w-px bg-white/20"></div>
+                        <div>
+                            <p class="text-[11px] text-indigo-300 uppercase tracking-wider font-semibold">Taxa de Acerto</p>
+                            <p id="user-accuracy" class="font-display text-lg sm:text-xl font-bold text-emerald-300">—</p>
+                        </div>
+                        <div class="h-8 w-px bg-white/20 hidden sm:block"></div>
+                        <div class="hidden sm:block">
+                            <p class="text-[11px] text-indigo-300 uppercase tracking-wider font-semibold">PDFs Analisados</p>
+                            <p id="user-pdf-stat" class="font-display text-lg sm:text-xl font-bold text-cyan-300"><i class="fa-solid fa-file-lines mr-1"></i> 0 / 8</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2.5">
+                        <button onclick="openPdfStudioModal()" class="px-4 py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs sm:text-sm rounded-xl shadow-lg transition transform active:scale-95 flex items-center gap-2">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                            <span>Subir PDFs</span>
+                        </button>
+                        <button onclick="startNextRecommendedLesson()" class="px-4 py-2.5 bg-white text-brand-800 hover:bg-indigo-50 font-bold text-xs sm:text-sm rounded-xl shadow-lg transition transform active:scale-95 flex items-center gap-2">
+                            <span>Continuar Trilha</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card Lateral: Radar de Domínio por Eixo / Disciplina -->
+            <div class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                            <i class="fa-solid fa-chart-simple text-brand-600"></i>
+                            Diagnóstico por Eixo
+                        </h2>
+                        <span class="text-xs text-slate-400">Tempo real</span>
+                    </div>
+
+                    <div id="subject-mastery-bars" class="space-y-3.5">
+                        <!-- Preenchido via JS -->
+                    </div>
+                </div>
+
+                <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                    <span class="text-slate-500 dark:text-slate-400">Ciclo de Revisão Ativa:</span>
+                    <span class="font-semibold text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950 px-2.5 py-1 rounded-lg">Curva de Ebbinghaus</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Filtros de Disciplina / Eixos Acadêmicos -->
+        <section class="mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                <div>
+                    <h2 class="font-display text-xl font-bold text-slate-900 dark:text-white">Trilhas de Aprendizagem Universitária</h2>
+                    <p id="trail-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Módulos baseados nos seus PDFs enviados e fundamentos acadêmicos</p>
+                </div>
+
+                <!-- Filtro de Modo de Exibição -->
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="text-slate-500 dark:text-slate-400">Ordenar:</span>
+                    <button onclick="setFilterMode('recommended')" id="btn-filter-rec" class="px-3 py-1.5 rounded-lg font-semibold bg-brand-600 text-white transition">Prioridade Adaptativa</button>
+                    <button onclick="setFilterMode('all')" id="btn-filter-all" class="px-3 py-1.5 rounded-lg font-semibold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition">Todos</button>
+                </div>
+            </div>
+
+            <!-- Botões de Eixos Acadêmicos -->
+            <div class="flex gap-2 overflow-x-auto pb-2 no-scrollbar" id="subject-tabs">
+                <button onclick="selectSubject('all')" data-subject="all" class="subject-tab active px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm">
+                    <i class="fa-solid fa-layer-group"></i> Visão Geral
+                </button>
+                <button onclick="selectSubject('pdf_ia')" data-subject="pdf_ia" class="subject-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-cyan-500">
+                    <i class="fa-solid fa-wand-sparkles text-cyan-500"></i> Meus PDFs (IA)
+                    <span id="tab-pdf-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-cyan-100 text-cyan-700 dark:bg-cyan-900/50 dark:text-cyan-300">0</span>
+                </button>
+                <button onclick="selectSubject('metodologia')" data-subject="metodologia" class="subject-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-brand-500">
+                    <i class="fa-solid fa-flask text-indigo-500"></i> Metodologia & Pesquisa
+                </button>
+                <button onclick="selectSubject('quantitativa')" data-subject="quantitativa" class="subject-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-brand-500">
+                    <i class="fa-solid fa-chart-line text-emerald-500"></i> Métodos Quantitativos
+                </button>
+                <button onclick="selectSubject('critica')" data-subject="critica" class="subject-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-brand-500">
+                    <i class="fa-solid fa-scale-balanced text-amber-500"></i> Análise Crítica & Teoria
+                </button>
+            </div>
+        </section>
+
+        <!-- Área Principal da Trilha Adaptativa -->
+        <section id="trail-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Os nós da trilha são renderizados dinamicamente aqui -->
+        </section>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: ESTÚDIO PDF + IA EMBARCADA (UPLOAD ATÉ 8 PDFS + GERAÇÃO)    -->
+    <!-- ===================================================================== -->
+    <div id="pdf-studio-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-3xl rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-auto flex flex-col max-h-[90vh]">
+            
+            <!-- Cabeçalho -->
+            <div class="px-6 py-5 bg-gradient-to-r from-indigo-900 via-brand-800 to-cyan-800 text-white flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-file-pdf"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display text-lg sm:text-xl font-bold">Meus PDFs</h3>
+                        <p class="text-xs text-cyan-100">Suba até <strong>8 arquivos PDF</strong> para a IA extrair conceitos e formular trilhas adaptativas</p>
+                    </div>
+                </div>
+                <button onclick="closePdfStudioModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Corpo do Estúdio PDF -->
+            <div class="p-6 sm:p-8 overflow-y-auto space-y-6 flex-1">
+                
+                <!-- Área de Dropzone / Seleção de PDFs -->
+                <div id="pdf-dropzone" onclick="document.getElementById('pdf-file-input').click()" class="border-2 border-dashed border-brand-300 dark:border-brand-700 hover:border-cyan-500 dark:hover:border-cyan-400 rounded-3xl p-6 sm:p-8 text-center bg-brand-50/40 dark:bg-brand-950/20 cursor-pointer transition group">
+                    <input type="file" id="pdf-file-input" accept="application/pdf" multiple class="hidden" onchange="handlePdfFilesSelected(event)">
+                    <div class="w-14 h-14 rounded-2xl bg-brand-100 dark:bg-brand-900/60 text-brand-600 dark:text-cyan-400 flex items-center justify-center text-2xl mx-auto mb-3 group-hover:scale-110 transition-transform">
+                        <i class="fa-solid fa-file-arrow-up"></i>
+                    </div>
+                    <h4 class="font-display font-bold text-base text-slate-900 dark:text-white">Clique ou arraste seus PDFs acadêmicos aqui</h4>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
+                        Suporta apostilas, capítulos de livros, artigos científicos e slides exportados em PDF. Limite máximo de <strong>8 arquivos</strong>.
+                    </p>
+                    <div class="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                        <i class="fa-solid fa-folder-open text-cyan-500"></i>
+                        <span id="studio-slot-counter">0 de 8 slots utilizados</span>
+                    </div>
+                </div>
+
+                <!-- Lista de PDFs Carregados -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Arquivos na Fila de Análise</h4>
+                        <button id="btn-clear-pdfs" onclick="clearAllUploadedPdfs()" class="hidden text-xs font-semibold text-rose-500 hover:underline">
+                            Remover todos os PDFs
+                        </button>
+                    </div>
+
+                    <div id="uploaded-pdf-list" class="space-y-2">
+                        <!-- Lista preenchida via JS -->
+                    </div>
+                </div>
+
+                <!-- Configuração de Geração da IA -->
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <label for="ia-course-context" class="text-xs font-bold text-slate-700 dark:text-slate-200">
+                            Disciplina / Curso (opcional, ajuda a contextualizar a IA):
+                        </label>
+                        <span class="text-[11px] font-semibold text-cyan-600 dark:text-cyan-400">
+                            <i class="fa-solid fa-layer-group mr-1"></i> Gera questões: Fácil, Médio e Difícil
+                        </span>
+                    </div>
+                    <input type="text" id="ia-course-context" placeholder="Ex.: Direito Constitucional, Cálculo II, Fisiologia Humana, Engenharia de Software..." class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:border-brand-500">
+                </div>
+
+                <!-- Barra de Progresso do Processamento IA -->
+                <div id="ia-processing-box" class="hidden p-5 rounded-2xl bg-gradient-to-r from-indigo-50 to-cyan-50 dark:from-indigo-950/70 dark:to-cyan-950/60 border-2 border-brand-400/60 dark:border-cyan-500/40 shadow-lg space-y-3 transition-all">
+                    <div class="flex items-center justify-between gap-3 text-xs sm:text-sm font-bold text-indigo-950 dark:text-indigo-100">
+                        <span class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-lg bg-brand-600 text-white flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-spinner fa-spin"></i>
+                            </span>
+                            <span id="ia-processing-status">Iniciando leitura e análise semântica com IA...</span>
+                        </span>
+                        <span id="ia-processing-pct" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 text-brand-600 dark:text-cyan-400 font-mono text-xs shrink-0">0%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-indigo-200/80 dark:bg-indigo-900 rounded-full overflow-hidden">
+                        <div id="ia-processing-bar" class="bg-gradient-to-r from-brand-600 via-indigo-500 to-cyan-500 h-full transition-all duration-500 rounded-full" style="width: 5%"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-indigo-800/80 dark:text-indigo-300/80">
+                        <span id="ia-processing-substep"><i class="fa-solid fa-wand-magic-sparkles mr-1 text-cyan-500"></i> Sintetizando conceitos e formulando questões (Fácil, Médio e Difícil)...</span>
+                        <span id="ia-processing-timer" class="font-mono font-semibold">0s</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rodapé do Modal -->
+            <div class="px-6 py-4 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+                <span class="text-xs text-slate-500 dark:text-slate-400">
+                    <i class="fa-solid fa-wand-magic-sparkles text-brand-500 mr-1"></i> Cada PDF gera um módulo completo com 3 níveis de questões.
+                </span>
+                <div class="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+                    <button id="btn-close-pdf-studio" onclick="closePdfStudioModal()" class="px-4 py-2.5 rounded-xl bg-slate-200/70 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs sm:text-sm transition">
+                        Fechar
+                    </button>
+                    <button id="btn-generate-from-pdfs" onclick="processPdfsWithAI()" disabled class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-cyan-600 disabled:opacity-60 disabled:cursor-not-allowed hover:from-brand-700 hover:to-cyan-700 text-white font-bold text-xs sm:text-sm shadow-lg transition flex items-center gap-2">
+                        <i id="btn-generate-icon" class="fa-solid fa-microchip"></i>
+                        <span>Analisar PDFs e Criar Trilhas</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: ESTUDO INTERATIVO & BATERIA ADAPTATIVA (BAIXO / MÉDIO / ALTO) -->
+    <!-- ===================================================================== -->
+    <div id="study-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-3xl rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-auto transform transition-all">
+
+            <!-- Cabeçalho do Modal -->
+            <div class="px-6 py-4 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="modal-subject-badge" class="px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider bg-brand-100 text-brand-700 dark:bg-brand-900/60 dark:text-brand-300">Eixo</span>
+                    <span id="modal-source-badge" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-200/70 text-slate-700 dark:bg-slate-700 dark:text-slate-200">Fonte</span>
+                </div>
+                <button onclick="closeStudyModal()" class="w-8 h-8 rounded-full bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-rose-500 hover:text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Corpo do Modal -->
+            <div class="p-6 sm:p-8 max-h-[82vh] overflow-y-auto">
+                <h3 id="modal-title" class="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mb-2">Título do Módulo</h3>
+                <p id="modal-adaptive-reason" class="text-xs text-brand-600 dark:text-cyan-400 font-medium mb-6 flex items-center gap-1.5">
+                    <i class="fa-solid fa-sparkles"></i> <span>Motivo da recomendação adaptativa</span>
+                </p>
+
+                <!-- Etapa 1: Síntese Acadêmica Estruturada -->
+                <div id="step-theory" class="space-y-4">
+                    <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 text-sm sm:text-base leading-relaxed text-slate-700 dark:text-slate-300 space-y-3" id="modal-theory-content">
+                        <!-- Conteúdo teórico injetado via JS -->
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-cyan-50 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-800/50 flex items-start gap-3">
+                        <i class="fa-solid fa-lightbulb text-cyan-600 dark:text-cyan-400 mt-1"></i>
+                        <div class="text-xs sm:text-sm text-cyan-950 dark:text-cyan-200">
+                            <strong>Ponto Crítico de Avaliação:</strong> <span id="modal-exam-tip">Dica acadêmica.</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 flex justify-end">
+                        <button id="btn-go-to-quiz" onclick="goToQuizStep()" class="px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-lg shadow-brand-600/25 transition flex items-center gap-2">
+                            <span>Iniciar Questões Progressivas (Fácil → Difícil)</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Etapa 2: Bateria Progressiva de 3 Questões (Fácil, Médio, Difícil) -->
+                <div id="step-quiz" class="hidden space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+                        <div class="flex items-center gap-2">
+                            <span id="quiz-progress-label" class="text-slate-500 dark:text-slate-400">QUESTÃO 1 DE 3</span>
+                            <span id="quiz-level-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Nível Fácil</span>
+                        </div>
+                        <span id="quiz-score-pill" class="text-brand-600 dark:text-cyan-400">Acertos no módulo: 0/3</span>
+                    </div>
+
+                    <p id="quiz-question-text" class="text-base sm:text-lg font-medium text-slate-900 dark:text-white leading-relaxed">
+                        Enunciado da questão...
+                    </p>
+
+                    <div id="quiz-options" class="space-y-3">
+                        <!-- Alternativas A, B, C, D -->
+                    </div>
+
+                    <!-- Feedback Pós-Resposta -->
+                    <div id="quiz-feedback" class="hidden p-5 rounded-2xl border text-sm space-y-2">
+                        <div class="font-bold text-base flex items-center gap-2" id="quiz-feedback-title"></div>
+                        <p id="quiz-feedback-explanation" class="leading-relaxed"></p>
+                        <div id="quiz-adaptive-action" class="pt-2 font-semibold text-xs uppercase tracking-wider"></div>
+                    </div>
+
+                    <div class="pt-4 flex items-center justify-between border-t border-slate-100 dark:border-slate-800">
+                        <button onclick="backToTheoryStep()" class="text-sm font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 flex items-center gap-1.5">
+                            <i class="fa-solid fa-book-open"></i> Revisar Síntese
+                        </button>
+                        <button id="btn-submit-answer" onclick="submitQuizAnswer()" disabled class="px-6 py-3 rounded-xl bg-brand-600 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-brand-700 text-white font-bold text-sm transition">
+                            Confirmar Resposta
+                        </button>
+                        <button id="btn-next-module-q" onclick="advanceModuleQuestion()" class="hidden px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition flex items-center gap-2">
+                            <span>Próximo Nível</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                        <button id="btn-finish-node" onclick="closeStudyModal()" class="hidden px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition flex items-center gap-2">
+                            <span>Concluir e Atualizar Trilha</span>
+                            <i class="fa-solid fa-check"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: CALIBRAGEM DIAGNÓSTICA (AVALIAÇÃO RANDOMIZADA + MANUAL)       -->
+    <!-- ===================================================================== -->
+    <div id="diagnostic-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-2xl my-auto">
+
+            <div class="flex items-center justify-between mb-5">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-sliders"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display text-xl font-bold text-slate-900 dark:text-white">Calibragem Diagnóstica</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Avalie sua proficiência via simulado ou ajuste manualmente</p>
+                    </div>
+                </div>
+                <button onclick="closeDiagnosticModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:bg-rose-500 hover:text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Seletor de Modo -->
+            <div id="diag-mode-selector" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6 p-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-2xl">
+                <button onclick="switchDiagnosticTab('quiz')" id="tab-diag-quiz" class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 bg-white dark:bg-slate-900 text-brand-600 dark:text-brand-400 shadow-sm transition">
+                    <i class="fa-solid fa-file-pen"></i> Avaliação Diagnóstica
+                </button>
+                <button onclick="switchDiagnosticTab('manual')" id="tab-diag-manual" class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                    <i class="fa-solid fa-hand-pointer"></i> Minha Percepção (Manual)
+                </button>
+            </div>
+
+            <!-- ABA 1: AVALIAÇÃO DIAGNÓSTICA RANDOMIZADA -->
+            <div id="diag-panel-quiz" class="space-y-5">
+                <div id="diag-quiz-intro" class="p-5 rounded-2xl bg-gradient-to-br from-brand-50 to-cyan-50/70 dark:from-brand-950/40 dark:to-cyan-950/30 border border-brand-200/70 dark:border-brand-800/50 space-y-4">
+                    <div class="flex items-start gap-3.5">
+                        <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                            <i class="fa-solid fa-shuffle"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-display font-bold text-base text-slate-900 dark:text-white">Simulado Diagnóstico Universitário (12 Questões)</h4>
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                                Sorteia questões randomizadas dos eixos de <strong>Metodologia Científica</strong>, <strong>Métodos Quantitativos</strong>, <strong>Análise Crítica</strong> e dos seus <strong>PDFs enviados</strong> (quando disponíveis), abrangendo níveis <strong>fácil, médio e difícil</strong>.
+                            </p>
+                        </div>
+                    </div>
+
+                    <button onclick="startDiagnosticQuiz()" class="w-full py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-lg shadow-brand-600/20 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-play"></i>
+                        <span>Iniciar Avaliação Diagnóstica Randomizada</span>
+                    </button>
+                </div>
+
+                <!-- Runner -->
+                <div id="diag-quiz-runner" class="hidden space-y-4">
+                    <div class="flex items-center justify-between text-xs">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span id="diag-q-badge" class="px-2.5 py-1 rounded-lg font-bold bg-brand-100 text-brand-700">Eixo</span>
+                            <span id="diag-q-level" class="px-2 py-0.5 rounded-md font-bold text-[11px] bg-slate-100 text-slate-700">Nível Médio</span>
+                            <span id="diag-q-source" class="text-slate-400 font-medium">ENADE / Superior</span>
+                        </div>
+                        <span id="diag-q-counter" class="font-bold text-slate-600 dark:text-slate-300 shrink-0">Questão 1 de 12</span>
+                    </div>
+
+                    <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div id="diag-progress-bar" class="bg-brand-600 h-full transition-all duration-300" style="width: 8%"></div>
+                    </div>
+
+                    <p id="diag-q-text" class="text-sm sm:text-base font-medium text-slate-900 dark:text-white leading-relaxed pt-1"></p>
+
+                    <div id="diag-q-options" class="space-y-2.5"></div>
+
+                    <div class="pt-3 flex items-center justify-between border-t border-slate-100 dark:border-slate-800">
+                        <button onclick="cancelDiagnosticQuiz()" class="text-xs font-semibold text-slate-400 hover:text-rose-500 transition">Cancelar avaliação</button>
+                        <button id="btn-diag-next" onclick="nextDiagnosticQuestion()" disabled class="px-5 py-2.5 rounded-xl bg-brand-600 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-brand-700 text-white font-bold text-xs sm:text-sm transition flex items-center gap-2">
+                            <span id="btn-diag-next-label">Próxima Questão</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Resultado -->
+                <div id="diag-quiz-result" class="hidden space-y-5">
+                    <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center text-lg shrink-0">
+                            <i class="fa-solid fa-chart-pie"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-sm sm:text-base text-emerald-950 dark:text-emerald-200">Mapeamento Acadêmico Concluído!</h4>
+                            <p id="diag-result-summary" class="text-xs text-emerald-800 dark:text-emerald-300"></p>
+                        </div>
+                    </div>
+
+                    <div id="diag-result-breakdown" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+                    <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                        <button onclick="startDiagnosticQuiz()" class="py-3 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-rotate"></i> Refazer Diagnóstico
+                        </button>
+                        <button onclick="applyDiagnosticQuizResults()" class="flex-1 py-3 px-5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Aplicar na Minha Trilha
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ABA 2: AUTOAVALIAÇÃO MANUAL POR PERCEPÇÃO -->
+            <div id="diag-panel-manual" class="hidden space-y-5">
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                    Ajuste manualmente sua percepção de domínio em cada eixo (inicia em 0% no primeiro acesso):
+                </p>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="flex justify-between text-xs font-bold mb-1">
+                            <span>Conteúdos dos Meus PDFs (IA)</span>
+                            <span id="val-pdf_ia" class="text-cyan-600">0%</span>
+                        </label>
+                        <input type="range" id="range-pdf_ia" min="0" max="100" value="0" oninput="document.getElementById('val-pdf_ia').innerText = this.value + '%'" class="w-full accent-cyan-600 cursor-pointer">
+                    </div>
+                    <div>
+                        <label class="flex justify-between text-xs font-bold mb-1">
+                            <span>Metodologia & Pesquisa Científica</span>
+                            <span id="val-metodologia" class="text-brand-600">0%</span>
+                        </label>
+                        <input type="range" id="range-metodologia" min="0" max="100" value="0" oninput="document.getElementById('val-metodologia').innerText = this.value + '%'" class="w-full accent-brand-600 cursor-pointer">
+                    </div>
+                    <div>
+                        <label class="flex justify-between text-xs font-bold mb-1">
+                            <span>Métodos Quantitativos & Estatística</span>
+                            <span id="val-quantitativa" class="text-brand-600">0%</span>
+                        </label>
+                        <input type="range" id="range-quantitativa" min="0" max="100" value="0" oninput="document.getElementById('val-quantitativa').innerText = this.value + '%'" class="w-full accent-brand-600 cursor-pointer">
+                    </div>
+                    <div>
+                        <label class="flex justify-between text-xs font-bold mb-1">
+                            <span>Análise Crítica & Fundamentação Teórica</span>
+                            <span id="val-critica" class="text-brand-600">0%</span>
+                        </label>
+                        <input type="range" id="range-critica" min="0" max="100" value="0" oninput="document.getElementById('val-critica').innerText = this.value + '%'" class="w-full accent-brand-600 cursor-pointer">
+                    </div>
+                </div>
+
+                <button onclick="applyCalibration()" class="w-full py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-lg transition">
+                    Salvar Percepção Manual e Recalcular Trilha
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: MANUAL DE UTILIZAÇÃO / GUIA DE AJUDA INTERATIVO              -->
+    <!-- ===================================================================== -->
+    <div id="help-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-auto flex flex-col max-h-[88vh]">
+
+            <div class="px-6 py-5 bg-gradient-to-r from-brand-700 to-cyan-700 text-white flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-book-open-reader"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display text-lg sm:text-xl font-bold">Manual de Utilização — UniTrilha IA</h3>
+                        <p class="text-xs text-cyan-100">Guia completo para transformar seus PDFs da faculdade em trilhas adaptativas</p>
+                    </div>
+                </div>
+                <button onclick="closeHelpModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="flex flex-col md:flex-row flex-1 overflow-hidden">
+                <aside class="w-full md:w-64 bg-slate-50 dark:bg-slate-800/50 border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 p-3 sm:p-4 flex md:flex-col gap-1.5 overflow-x-auto shrink-0">
+                    <button onclick="switchHelpTab('pdf-ai')" data-help-tab="pdf-ai" class="help-nav-btn active text-left px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2.5 bg-brand-600 text-white shadow-sm transition">
+                        <i class="fa-solid fa-file-pdf w-4 text-center"></i> Meus PDFs
+                    </button>
+                    <button onclick="switchHelpTab('goals')" data-help-tab="goals" class="help-nav-btn text-left px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2.5 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/60 transition">
+                        <i class="fa-solid fa-bullseye w-4 text-center text-cyan-500"></i> Metas Acadêmicas
+                    </button>
+                    <button onclick="switchHelpTab('adaptive')" data-help-tab="adaptive" class="help-nav-btn text-left px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2.5 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/60 transition">
+                        <i class="fa-solid fa-brain w-4 text-center text-brand-500"></i> Motor Adaptativo
+                    </button>
+                    <button onclick="switchHelpTab('levels')" data-help-tab="levels" class="help-nav-btn text-left px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2.5 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/60 transition">
+                        <i class="fa-solid fa-gauge-high w-4 text-center text-cyan-500"></i> Níveis do Banner
+                    </button>
+                    <button onclick="switchHelpTab('metrics')" data-help-tab="metrics" class="help-nav-btn text-left px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2.5 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/60 transition">
+                        <i class="fa-solid fa-calculator w-4 text-center text-emerald-500"></i> Taxa & Diagnóstico
+                    </button>
+                    <button onclick="switchHelpTab('faq')" data-help-tab="faq" class="help-nav-btn text-left px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2.5 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/60 transition">
+                        <i class="fa-solid fa-comments w-4 text-center text-rose-500"></i> Dúvidas Frequentes
+                    </button>
+                </aside>
+
+                <div class="flex-1 p-6 sm:p-8 overflow-y-auto space-y-6 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                    <!-- Aba 1: Estúdio PDF + IA -->
+                    <div id="help-section-pdf-ai" class="help-section space-y-4">
+                        <span class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Inteligência Artificial Embarcada</span>
+                        <h4 class="font-display text-xl font-bold text-slate-900 dark:text-white">Como gerar trilhas a partir dos seus PDFs (até 8 arquivos)</h4>
+                        <p>
+                            O <strong>UniTrilha IA</strong> lê diretamente o conteúdo textual dos seus materiais universitários (apostilas, artigos científicos, capítulos de livros ou slides salvos em PDF) e aciona o modelo <strong>Gemini IA</strong> para estruturar seu estudo:
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                                <span class="font-bold text-brand-600 block mb-1">1. Envie até 8 PDFs</span>
+                                <p class="text-xs">Abra o botão <em>Meus PDFs</em> no topo e selecione até 8 documentos da sua disciplina.</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                                <span class="font-bold text-cyan-600 block mb-1">2. Síntese & Questões</span>
+                                <p class="text-xs">Para cada PDF, a IA cria uma síntese acadêmica e 3 questões inéditas: <strong>Nível Fácil</strong>, <strong>Nível Médio</strong> e <strong>Nível Difícil</strong>.</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                                <span class="font-bold text-emerald-600 block mb-1">3. Trilha Adaptativa</span>
+                                <p class="text-xs">Os módulos entram automaticamente na sua trilha e se reorganizam conforme seus acertos e erros.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Aba 1B: Metas Acadêmicas -->
+                    <div id="help-section-goals" class="help-section hidden space-y-4">
+                        <span class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Direcionamento Estratégico</span>
+                        <h4 class="font-display text-xl font-bold text-slate-900 dark:text-white">Diferença entre as 4 Metas e para que serve mudar a seleção</h4>
+                        <p class="text-xs sm:text-sm">
+                            O seletor <strong>Meta</strong> na barra superior define o objetivo avaliativo imediato do seu estudo no ensino superior. Ao alterar a seleção, o sistema atualiza o banner, <strong>recalcula a prioridade dos módulos na trilha</strong> e <strong>ajusta a diretriz pedagógica enviada à Gemini IA</strong> ao analisar seus PDFs.
+                        </p>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1">
+                                <strong class="text-slate-900 dark:text-white block">1. Provas & Semestre (P1/P2)</strong>
+                                <p>Foca na ementa, definições formais, procedimentos/cálculos e armadilhas de prova. Prioriza <em>Meus PDFs (IA)</em> e <em>Métodos Quantitativos</em> na trilha.</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1">
+                                <strong class="text-brand-600 dark:text-brand-400 block">2. ENADE / Exame de Ordem</strong>
+                                <p>Foca em situações-problema interdisciplinares, leitura crítica de cenários profissionais/sociais e raciocínio aplicado. Eleva o peso de <em>Análise Crítica</em> e <em>Métodos Quantitativos</em>.</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1">
+                                <strong class="text-cyan-600 dark:text-cyan-400 block">3. Pós-Graduação / Mestrado</strong>
+                                <p>Foca em rigor teórico-epistemológico, desenho metodológico, delimitação de problemas de pesquisa e análise de literatura. Prioriza <em>Metodologia & Pesquisa</em> e <em>Análise Crítica</em>.</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1">
+                                <strong class="text-emerald-600 dark:text-emerald-400 block">4. Seminários & Artigos</strong>
+                                <p>Foca em síntese argumentativa, articulação entre referencial teórico e evidências, clareza expositiva e defesa de tese. Destaca <em>Análise Crítica</em>, <em>Metodologia</em> e <em>Meus PDFs (IA)</em>.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Aba 2: Motor Adaptativo -->
+                    <div id="help-section-adaptive" class="help-section hidden space-y-4">
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">Algoritmo Pedagógico</span>
+                        <h4 class="font-display text-xl font-bold text-slate-900 dark:text-white">Como funciona a priorização dos módulos</h4>
+                        <p>
+                            Ao estudar cada módulo, você responde a uma bateria progressiva com questões de nível <strong>fácil</strong> (conceitual), <strong>médio</strong> (aplicação) e <strong>difícil</strong> (análise crítica e síntese).
+                        </p>
+                        <ul class="space-y-2.5 text-xs">
+                            <li class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+                                <strong class="text-amber-800 dark:text-amber-300">Reforço:</strong> Ativado quando sua proficiência no eixo está abaixo de 40% ou você erra questões-chave do módulo.
+                            </li>
+                            <li class="p-3.5 rounded-xl bg-brand-50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800">
+                                <strong class="text-brand-800 dark:text-brand-300">Recomendado:</strong> Tópicos prioritários para consolidar domínio intermediário (40% a 69%).
+                            </li>
+                            <li class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
+                                <strong class="text-emerald-800 dark:text-emerald-300">Dominado:</strong> Módulos concluídos com bom aproveitamento, movidos para revisão espaçada.
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Aba 3: Níveis do Banner -->
+                    <div id="help-section-levels" class="help-section hidden space-y-4">
+                        <span class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Métricas Globais</span>
+                        <h4 class="font-display text-xl font-bold text-slate-900 dark:text-white">Classificação do "Nível Atual" no Banner</h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                                <strong class="text-slate-900 dark:text-white block">Aguardando Diagnóstico</strong>
+                                <span>Estado inicial (todas as áreas em 0%) ou após clicar em <em>Zerar Tudo</em>.</span>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                                <strong class="text-amber-600 dark:text-amber-400 block">Construção de Base (&lt; 40%)</strong>
+                                <span>Média geral inicial; foco em dominar conceitos fundamentais dos textos.</span>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                                <strong class="text-brand-600 dark:text-brand-400 block">Consolidação (40% a 69%)</strong>
+                                <span>Domínio intermediário, aprofundando resolução de problemas e análise crítica.</span>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                                <strong class="text-emerald-600 dark:text-emerald-400 block">Alta Performance (≥ 70%)</strong>
+                                <span>Excelente domínio acadêmico, pronto para provas discursivas, ENADE ou seminários.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Aba 3B: Cálculo da Taxa de Acerto e do Diagnóstico por Eixo -->
+                    <div id="help-section-metrics" class="help-section hidden space-y-4">
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Transparência do Cálculo</span>
+                        <h4 class="font-display text-xl font-bold text-slate-900 dark:text-white">Como chegam aos valores de Taxa de Acerto e Diagnóstico por Eixo</h4>
+
+                        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
+                            <strong class="text-slate-900 dark:text-white text-sm block">1. Taxa de Acerto (Banner Principal)</strong>
+                            <p>
+                                É a proporção direta entre o total de questões respondidas corretamente e o total de questões respondidas na sessão:
+                            </p>
+                            <p class="font-semibold text-brand-600 dark:text-cyan-400">
+                                Taxa de Acerto = (Total de Acertos ÷ Total de Questões Respondidas) × 100
+                            </p>
+                            <p>
+                                <strong>Exemplo prático (83%):</strong> Se você respondeu 6 questões no total e acertou 5 delas (por exemplo, 3/3 em um módulo e 2/3 em outro), o cálculo é <code>5 ÷ 6 = 0,8333...</code>, arredondado para <strong>83%</strong>.
+                            </p>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
+                            <strong class="text-brand-600 dark:text-brand-400 text-sm block">2. Diagnóstico por Eixo (Painel Lateral)</strong>
+                            <p>
+                                Cada módulo possui 3 questões com pesos por nível de dificuldade: <strong>Nível Fácil = 1</strong>, <strong>Nível Médio = 1,5</strong> e <strong>Nível Difícil = 2</strong> (soma máxima de <code>4,5</code> por módulo).
+                            </p>
+                            <p>
+                                O percentual de cada módulo é calculado pela soma dos pesos das questões acertadas dividida por <code>4,5</code>. Em seguida, o domínio do eixo é dividido pela <strong>quantidade total de módulos existentes naquele eixo</strong>:
+                            </p>
+                            <p class="font-semibold text-emerald-600 dark:text-emerald-400">
+                                Domínio do Eixo = Média do aproveitamento ponderado dos módulos ÷ Total de módulos do eixo
+                            </p>
+                            <p>
+                                <strong>Exemplo prático (3 módulos no eixo):</strong> Se você tem 3 PDFs/módulos em <em>Meus PDFs (IA)</em> e domina 1 deles (100% no módulo), o eixo marca <strong>33%</strong> (1 de 3 módulos). Ao dominar o 2º módulo, vai para <strong>67%</strong>, e ao dominar os 3, atinge <strong>100%</strong>.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Aba 4: FAQ -->
+                    <div id="help-section-faq" class="help-section hidden space-y-3">
+                        <h4 class="font-display text-xl font-bold text-slate-900 dark:text-white">Dúvidas Frequentes</h4>
+                        <details class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 cursor-pointer" open>
+                            <summary class="font-bold text-slate-900 dark:text-white">Quantos PDFs posso enviar por vez?</summary>
+                            <p class="text-xs mt-2">Você pode acumular até <strong>8 arquivos PDF</strong> simultaneamente. Se quiser analisar novos documentos de outra disciplina, basta remover arquivos individuais ou clicar em <em>Zerar Tudo</em>.</p>
+                        </details>
+                        <details class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 cursor-pointer">
+                            <summary class="font-bold text-slate-900 dark:text-white">O que acontece se um PDF for uma imagem escaneada sem texto selecionável?</summary>
+                            <p class="text-xs mt-2">O sistema utiliza o nome do arquivo, a disciplina informada e os metadados disponíveis para estruturar uma trilha temática de estudo, mas PDFs com texto selecionável produzem questões profundamente ancoradas nos trechos exatos do autor.</p>
+                        </details>
+                        <details class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 cursor-pointer">
+                            <summary class="font-bold text-slate-900 dark:text-white">Quando devo trocar a Meta Acadêmica durante o semestre?</summary>
+                            <p class="text-xs mt-2">Sempre que mudar seu foco imediato — por exemplo, usar <em>Provas & Semestre (P1/P2)</em> na semana de avaliações, <em>ENADE / Exame de Ordem</em> em simulados gerais ou <em>Pós-Graduação / Mestrado</em> e <em>Seminários & Artigos</em> ao estruturar pesquisas e apresentações.</p>
+                        </details>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-800 flex justify-end shrink-0">
+                <button onclick="closeHelpModal()" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm transition">
+                    Entendi, voltar aos estudos
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 5: CONFIRMAÇÃO PARA ZERAR TUDO                                  -->
+    <!-- ===================================================================== -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-7 shadow-2xl space-y-5">
+            <div class="flex items-start gap-3.5">
+                <div class="w-11 h-11 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <div>
+                    <h3 class="font-display text-lg font-bold text-slate-900 dark:text-white">Zerar toda a aplicação?</h3>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                        Isso vai reiniciar todas as proficiências para <strong>0%</strong>, remover os PDFs e módulos gerados pela IA, zerar a taxa de acerto e reiniciar o Pomodoro.
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 pt-2">
+                <button onclick="closeResetModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-xs sm:text-sm transition">
+                    Cancelar
+                </button>
+                <button onclick="resetApplicationState()" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm shadow-lg shadow-rose-600/20 transition flex items-center gap-2">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span>Sim, Zerar Tudo</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SCRIPT PRINCIPAL: MOTOR ADAPTATIVO + LEITOR PDF.JS + GEMINI IA        -->
+    <!-- ===================================================================== -->
+    <script>
+        // Configura worker do PDF.js
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        const MAX_PDF_FILES = 8;
+
+        // Estado Global (inicia zerado no primeiro acesso)
+        const state = {
+            academicTarget: 'PROVAS',
+            selectedSubject: 'all',
+            filterMode: 'recommended',
+            hasCalibrated: false,
+            evaluatedSubjects: {
+                pdf_ia: false,
+                metodologia: false,
+                quantitativa: false,
+                critica: false
+            },
+            mastery: {
+                pdf_ia: 0,
+                metodologia: 0,
+                quantitativa: 0,
+                critica: 0
+            },
+            totalAnswered: 0,
+            totalCorrect: 0,
+            uploadedPdfs: [], // { id, name, sizeLabel, pages, extractedText, analyzed }
+            activeNodeId: null,
+            activeQuestionIdx: 0,
+            activeModuleCorrectCount: 0,
+            activeModuleAnswers: [], // Guarda { selectedIndex, isCorrect } por questão do módulo atual
+            selectedOptionIndex: null
+        };
+
+        const subjectMeta = {
+            pdf_ia: {
+                name: 'Meus PDFs (IA)',
+                color: 'bg-cyan-500',
+                badgeClass: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/50 dark:text-cyan-300',
+                icon: 'fa-file-pdf'
+            },
+            metodologia: {
+                name: 'Metodologia & Pesquisa',
+                color: 'bg-indigo-500',
+                badgeClass: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300',
+                icon: 'fa-flask'
+            },
+            quantitativa: {
+                name: 'Métodos Quantitativos',
+                color: 'bg-emerald-500',
+                badgeClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300',
+                icon: 'fa-chart-line'
+            },
+            critica: {
+                name: 'Análise Crítica & Teoria',
+                color: 'bg-amber-500',
+                badgeClass: 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300',
+                icon: 'fa-scale-balanced'
+            }
+        };
+
+        // Módulos universitários nativos (sempre com bateria progressiva de 3 questões: baixo, médio, alto)
+        const baseUniversityModules = [
+            {
+                id: 'uni-met-1',
+                subject: 'metodologia',
+                isFromPdf: false,
+                sourceLabel: 'Fundamentos Universitários',
+                title: 'Epistemologia, Problema de Pesquisa e Hipóteses',
+                duration: '25 min',
+                status: 'available',
+                masteryRatio: 0,
+                adaptiveReason: 'Diagnóstico inicial em aberto. Explore este módulo para mapear seu nível.',
+                theory: `
+                    <p><strong>Construção do Objeto Científico:</strong> Toda investigação acadêmica rigorosa parte da delimitação de um <em>problema de pesquisa</em> claro, passível de verificação empírica ou demonstração lógica, articulado a um referencial teórico consistente.</p>
+                    <p><strong>Hipótese vs. Variáveis:</strong> A hipótese estabelece uma relação testável entre uma <em>variável independente</em> (fator manipulado ou antecedente) e uma <em>variável dependente</em> (fenômeno observado ou desfecho).</p>
+                `,
+                examTip: 'Em bancas universitárias e no ENADE, atenção à distinção entre objetivos gerais (abrangentes) e objetivos específicos (etapas operacionais mensuráveis).',
+                questions: [
+                    {
+                        level: 'baixo',
+                        question: 'Em um projeto de pesquisa científica, qual elemento tem a função de formular uma resposta provisória e testável ao problema investigado?',
+                        options: [
+                            'O resumo expandido.',
+                            'A hipótese de pesquisa.',
+                            'As referências bibliográficas.',
+                            'O cronograma de execução.'
+                        ],
+                        correctIndex: 1,
+                        explanation: 'A hipótese é uma proposição provisória que antecipa uma possível relação entre variáveis e será corroborada ou refutada pelos dados.'
+                    },
+                    {
+                        level: 'medio',
+                        question: 'Um pesquisador avalia o impacto de diferentes metodologias ativas (aula invertida vs. expositiva) no desempenho em provas de Cálculo I. Nesse delineamento, a metodologia de ensino utilizada corresponde à:',
+                        options: [
+                            'Variável dependente.',
+                            'Variável independente.',
+                            'Amostra estratificada.',
+                            'Hipótese nula.'
+                        ],
+                        correctIndex: 1,
+                        explanation: 'A metodologia de ensino é o fator manipulado pelo pesquisador para observar seu efeito sobre a nota (variável dependente), sendo portanto a variável independente.'
+                    },
+                    {
+                        level: 'alto',
+                        question: 'Segundo o critério de falseabilidade proposto por Karl Popper, uma teoria só pode ser considerada científica quando:',
+                        options: [
+                            'É confirmada por unanimidade pela comunidade acadêmica.',
+                            'Não admite qualquer contraexemplo empírico possível.',
+                            'Formula enunciados passíveis de serem refutados por testes empíricos observáveis.',
+                            'Baseia-se exclusivamente em raciocínio indutivo acumulativo.'
+                        ],
+                        correctIndex: 2,
+                        explanation: 'Para Popper, a demarcação científica reside na refutabilidade (falseabilidade): uma teoria científica deve expor-se ao risco de ser falsificada pela experiência.'
+                    }
+                ]
+            },
+            {
+                id: 'uni-quant-1',
+                subject: 'quantitativa',
+                isFromPdf: false,
+                sourceLabel: 'Fundamentos Universitários',
+                title: 'Inferência Estatística, p-valor e Intervalos de Confiança',
+                duration: '30 min',
+                status: 'available',
+                masteryRatio: 0,
+                adaptiveReason: 'Diagnóstico inicial em aberto. Explore este módulo para mapear seu nível.',
+                theory: `
+                    <p><strong>Teste de Hipóteses:</strong> Confronta a <em>Hipótese Nula (H₀)</em> (ausência de efeito ou diferença) com a <em>Hipótese Alternativa (H₁)</em>. O nível de significância (α, geralmente 0,05) define o limite tolerado para o Erro Tipo I (rejeitar H₀ quando ela é verdadeira).</p>
+                    <p><strong>Interpretação do p-valor:</strong> Indica a probabilidade de obter um resultado tão extremo quanto o observado assumindo que H₀ seja verdadeira. Quando <code>p &lt; α</code>, rejeita-se H₀ em favor de H₁.</p>
+                `,
+                examTip: 'Nunca afirme que "p < 0,05 prova que H₀ é impossível"; estatisticamente, apenas indica que os dados são incompatíveis com H₀ sob o nível α adotado.',
+                questions: [
+                    {
+                        level: 'baixo',
+                        question: 'Em um teste estatístico com nível de significância α = 0,05, quando o pesquisador deve rejeitar a hipótese nula (H₀)?',
+                        options: [
+                            'Quando o p-valor for menor que 0,05.',
+                            'Quando o p-valor for igual a 0,95.',
+                            'Sempre que a amostra tiver menos de 30 observações.',
+                            'Quando a média amostral for igual à mediana.'
+                        ],
+                        correctIndex: 0,
+                        explanation: 'Por convenção inferencial, se p < α (neste caso, p < 0,05), considera-se o resultado estatisticamente significativo e rejeita-se H₀.'
+                    },
+                    {
+                        level: 'medio',
+                        question: 'Um estudo clínico estima a redução média da pressão arterial em -8 mmHg, com Intervalo de Confiança de 95% (IC 95%) variando de -12 mmHg a -4 mmHg. Esse intervalo indica que:',
+                        options: [
+                            '95% dos pacientes tiveram redução entre 4 e 12 mmHg.',
+                            'O efeito é estatisticamente significativo ao nível de 5%, pois o intervalo não contém o valor nulo (0).',
+                            'Há 95% de chance de a hipótese nula ser verdadeira.',
+                            'O desvio padrão da amostra é exatamente 4 mmHg.'
+                        ],
+                        correctIndex: 1,
+                        explanation: 'Como todo o intervalo [-12, -4] está abaixo de zero (não cruza o valor de nulidade 0), rejeita-se a hipótese de ausência de efeito ao nível de 5%.'
+                    },
+                    {
+                        level: 'alto',
+                        question: 'Ao reduzir o nível de significância α de 0,05 para 0,01 mantendo o mesmo tamanho amostral, qual consequência ocorre diretamente nos erros inferenciais?',
+                        options: [
+                            'Aumenta a probabilidade de Erro Tipo I e reduz a de Erro Tipo II.',
+                            'Reduz a probabilidade de Erro Tipo I (falso positivo), mas aumenta a probabilidade de Erro Tipo II (falso negativo).',
+                            'Elimina simultaneamente os Erros Tipo I e Tipo II.',
+                            'Aumenta o poder estatístico (1 - β) do teste.'
+                        ],
+                        correctIndex: 1,
+                        explanation: 'Tornar o critério de rejeição mais rigoroso (α menor) diminui a chance de falso positivo (Erro Tipo I), porém exige evidência mais forte, elevando o risco de não detectar um efeito real (Erro Tipo II).'
+                    }
+                ]
+            },
+            {
+                id: 'uni-crit-1',
+                subject: 'critica',
+                isFromPdf: false,
+                sourceLabel: 'Fundamentos Universitários',
+                title: 'Leitura Analítica, Argumentação e Síntese Teórica',
+                duration: '25 min',
+                status: 'available',
+                masteryRatio: 0,
+                adaptiveReason: 'Diagnóstico inicial em aberto. Explore este módulo para mapear seu nível.',
+                theory: `
+                    <p><strong>Anatomia de um Artigo Acadêmico:</strong> Identifique a <em>tese central</em> do autor, os <em>pressupostos epistemológicos</em>, as <em>evidências empíricas ou lógicas</em> mobilizadas e os <em>contra-argumentos</em> refutados.</p>
+                    <p><strong>Falácias Formais e Informais:</strong> Na escrita universitária, evite generalizações apressadas, apelo à autoridade sem evidência e confusão entre correlação estatística e causalidade.</p>
+                `,
+                examTip: 'Em provas discursivas e fichamentos críticos, sintetize o argumento do autor antes de apresentar sua objeção fundamentada.',
+                questions: [
+                    {
+                        level: 'baixo',
+                        question: 'Qual é o objetivo principal de uma resenha crítica acadêmica em comparação a um resumo simples?',
+                        options: [
+                            'Copiar literalmente os principais parágrafos da obra.',
+                            'Apresentar uma síntese fiel da obra acompanhada de avaliação fundamentada sobre suas contribuições e limites.',
+                            'Listar apenas os títulos dos capítulos sem emitir juízo analítico.',
+                            'Substituir a leitura do texto original por opiniões pessoais sem referência.'
+                        ],
+                        correctIndex: 1,
+                        explanation: 'A resenha crítica articula a exposição objetiva das ideias do autor com uma análise crítica embasada em critérios teóricos ou metodológicos.'
+                    },
+                    {
+                        level: 'medio',
+                        question: 'Ao observar que cidades com maior número de bibliotecas também apresentam maiores índices de criminalidade total, um estudante conclui que "bibliotecas incentivam crimes". O erro lógico cometido é:',
+                        options: [
+                            'Confundir correlação gerada por uma variável de confusão (tamanho populacional) com relação de causalidade.',
+                            'Petição de princípio por circularidade semântica.',
+                            'Falácia do espantalho por distorção intencional.',
+                            'Dedução silogística válida.'
+                        ],
+                        correctIndex: 0,
+                        explanation: 'Ambas as variáveis crescem em função do tamanho da população urbana (variável de confusão), não havendo nexo causal direto entre elas.'
+                    },
+                    {
+                        level: 'alto',
+                        question: 'No debate contemporâneo sobre interdisciplinaridade no ensino superior, a diferença conceitual entre "multidisciplinaridade" e "interdisciplinaridade" reside no fato de que a interdisciplinaridade exige:',
+                        options: [
+                            'Apenas a justaposição de disciplinas isoladas sem troca metodológica.',
+                            'A eliminação completa das especialidades científicas.',
+                            'A integração recíproca de conceitos, métodos e epistemologias entre disciplinas em torno de um problema comum.',
+                            'O predomínio hierárquico de uma única ciência sobre as demais.'
+                        ],
+                        correctIndex: 2,
+                        explanation: 'Enquanto a multidisciplinaridade apenas reúne saberes lado a lado, a interdisciplinaridade promove diálogo, transferência de métodos e síntese conceitual.'
+                    }
+                ]
+            }
+        ];
+
+        let modules = [...baseUniversityModules];
+
+        // ==========================================
+        // NOTIFICAÇÕES TOAST & UTILITÁRIOS DE UI
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const styles = {
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                warning: 'bg-amber-600 text-white border-amber-500',
+                error: 'bg-rose-600 text-white border-rose-500',
+                info: 'bg-slate-900 text-white border-slate-700 dark:bg-slate-800'
+            };
+
+            const icons = {
+                success: 'fa-circle-check',
+                warning: 'fa-triangle-exclamation',
+                error: 'fa-circle-xmark',
+                info: 'fa-circle-info'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-medium max-w-sm transition-all duration-300 transform translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+            toast.innerHTML = `
+                <i class="fa-solid ${icons[type] || icons.info} text-base shrink-0"></i>
+                <span>${message}</span>
+            `;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            html.classList.toggle('dark');
+            if (html.classList.contains('dark')) {
+                icon.className = 'fa-solid fa-sun text-amber-400';
+            } else {
+                icon.className = 'fa-solid fa-moon';
+            }
+        }
+
+        function updateAcademicTarget() {
+            const select = document.getElementById('academic-target');
+            state.academicTarget = select.value;
+            const labels = {
+                PROVAS: 'Provas & Semestre (P1/P2)',
+                ENADE: 'ENADE / Exame de Ordem',
+                POS: 'Pós-Graduação / Mestrado',
+                PESQUISA: 'Seminários & Artigos'
+            };
+            document.getElementById('banner-exam-name').innerText = labels[state.academicTarget] || state.academicTarget;
+            updateGlobalStats();
+            renderTrail();
+            showToast(`Meta acadêmica alterada para ${labels[state.academicTarget]}.`, 'info');
+        }
+
+        // =====================================================================
+        // ESTÚDIO PDF + IA EMBARCADA (UPLOAD ATÉ 8 PDFS + EXTRAÇÃO + GEMINI API)
+        // =====================================================================
+        function openPdfStudioModal() {
+            renderUploadedPdfList();
+            document.getElementById('pdf-studio-modal').classList.remove('hidden');
+        }
+
+        function closePdfStudioModal() {
+            document.getElementById('pdf-studio-modal').classList.add('hidden');
+        }
+
+        // Suporte a Drag & Drop no Dropzone
+        const dropzoneEl = document.getElementById('pdf-dropzone');
+        if (dropzoneEl) {
+            dropzoneEl.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropzoneEl.classList.add('border-cyan-500', 'bg-cyan-50/40', 'dark:bg-cyan-950/30');
+            });
+            dropzoneEl.addEventListener('dragleave', () => {
+                dropzoneEl.classList.remove('border-cyan-500', 'bg-cyan-50/40', 'dark:bg-cyan-950/30');
+            });
+            dropzoneEl.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropzoneEl.classList.remove('border-cyan-500', 'bg-cyan-50/40', 'dark:bg-cyan-950/30');
+                if (e.dataTransfer?.files?.length) {
+                    processIncomingFiles(e.dataTransfer.files);
+                }
+            });
+        }
+
+        function handlePdfFilesSelected(event) {
+            const files = event.target.files;
+            if (files && files.length > 0) {
+                processIncomingFiles(files);
+            }
+            event.target.value = '';
+        }
+
+        async function processIncomingFiles(fileList) {
+            const pdfFiles = Array.from(fileList).filter(
+                f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')
+            );
+
+            if (pdfFiles.length === 0) {
+                showToast('Selecione apenas arquivos no formato PDF.', 'warning');
+                return;
+            }
+
+            const remainingSlots = MAX_PDF_FILES - state.uploadedPdfs.length;
+            if (remainingSlots <= 0) {
+                showToast(`Limite máximo de ${MAX_PDF_FILES} arquivos PDF atingido!`, 'warning');
+                return;
+            }
+
+            const filesToAdd = pdfFiles.slice(0, remainingSlots);
+            if (pdfFiles.length > remainingSlots) {
+                showToast(`Apenas ${remainingSlots} arquivo(s) foram adicionados para respeitar o limite de ${MAX_PDF_FILES} PDFs.`, 'warning');
+            }
+
+            for (const file of filesToAdd) {
+                const pdfId = 'pdf-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+                const sizeKb = Math.max(1, Math.round(file.size / 1024));
+                const sizeLabel = sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(1)} MB` : `${sizeKb} KB`;
+
+                const entry = {
+                    id: pdfId,
+                    name: file.name,
+                    sizeLabel,
+                    pages: 0,
+                    extractedText: '',
+                    analyzed: false
+                };
+
+                state.uploadedPdfs.push(entry);
+                renderUploadedPdfList();
+
+                // Extrai o texto do PDF usando PDF.js
+                try {
+                    const extraction = await extractTextFromPdfFile(file);
+                    entry.pages = extraction.pages;
+                    entry.extractedText = extraction.text;
+                } catch (err) {
+                    entry.pages = 1;
+                    entry.extractedText = '';
+                }
+                renderUploadedPdfList();
+            }
+
+            updatePdfCounters();
+            showToast(`${filesToAdd.length} PDF(s) carregado(s) com sucesso!`, 'success');
+        }
+
+        async function extractTextFromPdfFile(file) {
+            if (!window.pdfjsLib) {
+                return { pages: 1, text: '' };
+            }
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            const maxPagesToRead = Math.min(pdf.numPages, 15); // Lê até 15 páginas por PDF para agilidade e contexto rico
+            let fullText = '';
+
+            for (let pageNum = 1; pageNum <= maxPagesToRead; pageNum++) {
+                const page = await pdf.getPage(pageNum);
+                const content = await page.getTextContent();
+                const pageStr = content.items.map(item => item.str).join(' ');
+                fullText += `\n[Página ${pageNum}] ${pageStr}`;
+            }
+
+            return {
+                pages: pdf.numPages,
+                text: fullText.trim().slice(0, 14000)
+            };
+        }
+
+        function removeUploadedPdf(pdfId) {
+            state.uploadedPdfs = state.uploadedPdfs.filter(p => p.id !== pdfId);
+            modules = modules.filter(m => m.pdfId !== pdfId);
+            renderUploadedPdfList();
+            updatePdfCounters();
+            recalculateSubjectMasteryFromModules('pdf_ia');
+            reclassifyModulesByMastery();
+            renderMasteryBars();
+            renderTrail();
+            updateGlobalStats();
+        }
+
+        function clearAllUploadedPdfs() {
+            state.uploadedPdfs = [];
+            modules = modules.filter(m => !m.isFromPdf);
+            state.mastery.pdf_ia = 0;
+            state.evaluatedSubjects.pdf_ia = false;
+            renderUploadedPdfList();
+            updatePdfCounters();
+            reclassifyModulesByMastery();
+            renderMasteryBars();
+            renderTrail();
+            updateGlobalStats();
+            showToast('Todos os PDFs e módulos gerados foram removidos.', 'info');
+        }
+
+        function updatePdfCounters() {
+            const count = state.uploadedPdfs.length;
+            const headerBadge = document.getElementById('header-pdf-count');
+            const statBanner = document.getElementById('user-pdf-stat');
+            const tabBadge = document.getElementById('tab-pdf-badge');
+            const slotCounter = document.getElementById('studio-slot-counter');
+
+            if (headerBadge) headerBadge.innerText = `${count}/${MAX_PDF_FILES}`;
+            if (statBanner) statBanner.innerHTML = `<i class="fa-solid fa-file-lines mr-1"></i> ${count} / ${MAX_PDF_FILES}`;
+            if (slotCounter) slotCounter.innerText = `${count} de ${MAX_PDF_FILES} slots utilizados`;
+
+            const pdfModulesCount = modules.filter(m => m.isFromPdf).length;
+            if (tabBadge) tabBadge.innerText = pdfModulesCount;
+        }
+
+        function renderUploadedPdfList() {
+            const container = document.getElementById('uploaded-pdf-list');
+            const btnGenerate = document.getElementById('btn-generate-from-pdfs');
+            const btnClear = document.getElementById('btn-clear-pdfs');
+            if (!container) return;
+
+            updatePdfCounters();
+
+            if (state.uploadedPdfs.length === 0) {
+                container.innerHTML = `
+                    <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 text-center text-xs text-slate-400">
+                        Nenhum arquivo PDF enviado ainda. Adicione de 1 a ${MAX_PDF_FILES} documentos acima.
+                    </div>
+                `;
+                btnGenerate.disabled = true;
+                btnClear.classList.add('hidden');
+                return;
+            }
+
+            btnClear.classList.remove('hidden');
+            const unanalyzedCount = state.uploadedPdfs.filter(p => !p.analyzed).length;
+            btnGenerate.disabled = false;
+            btnGenerate.querySelector('span').innerText =
+                unanalyzedCount > 0
+                    ? `Analisar ${unanalyzedCount} PDF(s) e Criar Trilhas`
+                    : 'Reanalisar Todos os PDFs com IA';
+
+            container.innerHTML = '';
+            state.uploadedPdfs.forEach(pdf => {
+                const row = document.createElement('div');
+                row.className = 'p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3';
+                row.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-file-pdf"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">${pdf.name}</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                                ${pdf.sizeLabel} • ${pdf.pages > 0 ? pdf.pages + ' pág(s).' : 'Lendo...'} • 
+                                ${pdf.processing
+                                    ? '<span class="text-cyan-600 dark:text-cyan-400 font-bold"><i class="fa-solid fa-spinner fa-spin mr-1"></i> IA analisando agora...</span>'
+                                    : pdf.analyzed
+                                        ? '<span class="text-emerald-600 dark:text-emerald-400 font-semibold"><i class="fa-solid fa-check"></i> Trilha Gerada</span>'
+                                        : '<span class="text-amber-600 dark:text-amber-400 font-semibold">Aguardando IA</span>'}
+                            </p>
+                        </div>
+                    </div>
+                    <button onclick="removeUploadedPdf('${pdf.id}')" class="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 flex items-center justify-center transition shrink-0" title="Remover PDF">
+                        <i class="fa-solid fa-trash-can text-xs"></i>
+                    </button>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        // Chamada à Gemini API com Structured Outputs e Exponential Backoff para analisar o PDF
+        async function callGeminiForPdfAnalysis(pdfEntry, courseContext) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const cleanName = pdfEntry.name.replace(/\.pdf$/i, '');
+            const textSnippet = pdfEntry.extractedText && pdfEntry.extractedText.length > 80
+                ? pdfEntry.extractedText
+                : `Documento universitário intitulado "${cleanName}". Disciplina/Curso: ${courseContext || 'Ensino Superior'}.`;
+
+            const targetGuidance = {
+                PROVAS: 'Foque em conceitos cobrados em avaliações P1/P2, definições formais, cálculos/procedimentos típicos da disciplina e armadilhas de prova.',
+                ENADE: 'Foque em situações-problema interdisciplinares, leitura crítica de cenários profissionais/sociais e raciocínio aplicado típico do ENADE/exames de proficiência.',
+                POS: 'Foque em rigor teórico-epistemológico, desenho metodológico, delimitação de problemas de pesquisa, variáveis e críticas avançadas de literatura.',
+                PESQUISA: 'Foque em síntese argumentativa, articulação entre referencial teórico e evidências, clareza expositiva e defesa de tese para seminários e artigos.'
+            };
+            const targetInstruction = targetGuidance[state.academicTarget] || targetGuidance.PROVAS;
+
+            const systemPrompt = `Você é um professor universitário especialista em avaliação pedagógica e aprendizagem adaptativa no ensino superior.
+Meta acadêmica ativa do estudante: ${state.academicTarget}.
+Diretriz específica para esta meta: ${targetInstruction}
+
+Analise o conteúdo do documento fornecido pelo aluno e gere:
+1) Um título acadêmico claro e conciso para o módulo de estudo, alinhado à meta acadêmica.
+2) Uma síntese teórica didática em HTML simples (usando apenas <p>, <strong> e <code>) destacando os conceitos-chave do texto e como eles se aplicam à meta "${state.academicTarget}".
+3) Uma dica crítica de avaliação/apresentação coerente com a meta "${state.academicTarget}".
+4) Exatamente 3 questões objetivas inéditas de múltipla escolha (com 4 alternativas cada), baseadas rigorosamente no conteúdo do documento, sendo:
+   - Questão 1: level = "baixo" (dificuldade fácil: compreensão conceitual e definições fundamentais do texto)
+   - Questão 2: level = "medio" (dificuldade média: aplicação prática, relação entre conceitos ou estudo de caso)
+   - Questão 3: level = "alto" (dificuldade difícil: análise crítica, síntese complexa ou inferência aprofundada)`;
+
+            const userPrompt = `Meta Acadêmica: ${state.academicTarget}
+Disciplina/Contexto: ${courseContext || 'Ensino Superior'}
+Nome do Arquivo PDF: ${pdfEntry.name}
+Conteúdo Extraído do PDF:
+"""
+${textSnippet}
+"""`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            moduleTitle: { type: "STRING" },
+                            theoryHtml: { type: "STRING" },
+                            examTip: { type: "STRING" },
+                            questions: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        level: { type: "STRING", enum: ["baixo", "medio", "alto"] },
+                                        question: { type: "STRING" },
+                                        options: {
+                                            type: "ARRAY",
+                                            items: { type: "STRING" }
+                                        },
+                                        correctIndex: { type: "INTEGER" },
+                                        explanation: { type: "STRING" }
+                                    },
+                                    required: ["level", "question", "options", "correctIndex", "explanation"]
+                                }
+                            }
+                        },
+                        required: ["moduleTitle", "theoryHtml", "examTip", "questions"]
+                    }
+                }
+            };
+
+            const delays = [1000, 2000, 4000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!rawJson) throw new Error('Resposta vazia da IA');
+
+                    const parsed = JSON.parse(rawJson);
+                    if (!parsed.questions || parsed.questions.length < 3) {
+                        throw new Error('Questões insuficientes retornadas');
+                    }
+
+                    // Garante ordenação baixo -> medio -> alto e 4 alternativas válidas
+                    const orderMap = { baixo: 1, medio: 2, alto: 3 };
+                    parsed.questions.sort((a, b) => (orderMap[a.level] || 2) - (orderMap[b.level] || 2));
+                    parsed.questions = parsed.questions.slice(0, 3).map((q, idx) => {
+                        const fallbackLevels = ['baixo', 'medio', 'alto'];
+                        const opts = Array.isArray(q.options) && q.options.length >= 4
+                            ? q.options.slice(0, 4)
+                            : ['Alternativa A', 'Alternativa B', 'Alternativa C', 'Alternativa D'];
+                        const cIdx = typeof q.correctIndex === 'number' && q.correctIndex >= 0 && q.correctIndex < 4 ? q.correctIndex : 0;
+                        return {
+                            level: ['baixo', 'medio', 'alto'].includes(q.level) ? q.level : fallbackLevels[idx],
+                            question: q.question,
+                            options: opts,
+                            correctIndex: cIdx,
+                            explanation: q.explanation || 'Resposta fundamentada nos conceitos principais apresentados no PDF.'
+                        };
+                    });
+
+                    return parsed;
+                } catch (err) {
+                    if (attempt < delays.length) {
+                        await new Promise(res => setTimeout(res, delays[attempt]));
+                    } else {
+                        return buildFallbackModuleFromPdf(pdfEntry, courseContext);
+                    }
+                }
+            }
+        }
+
+        // Fallback local inteligente caso o ambiente esteja offline ou sem chave de API
+        function buildFallbackModuleFromPdf(pdfEntry, courseContext) {
+            const cleanName = pdfEntry.name.replace(/\.pdf$/i, '');
+            const snippet = (pdfEntry.extractedText || '').replace(/\[Página \d+\]/g, '').trim();
+            const excerpt = snippet.length > 60
+                ? snippet.slice(0, 340) + '...'
+                : `Material universitário "${cleanName}" (${courseContext || 'Ensino Superior'}).`;
+
+            return {
+                moduleTitle: `Síntese & Avaliação: ${cleanName}`,
+                theoryHtml: `
+                    <p><strong>Documento Analisado:</strong> <code>${pdfEntry.name}</code> (${pdfEntry.pages || 1} página(s)).</p>
+                    <p><strong>Trecho-Chave Identificado:</strong> ${excerpt}</p>
+                `,
+                examTip: 'Relacione os conceitos centrais deste documento com estudos de caso e hipóteses metodológicas cobradas na disciplina.',
+                questions: [
+                    {
+                        level: 'baixo',
+                        question: `Com base na leitura fundamental do material "${cleanName}", qual postura metodológica é essencial na etapa inicial de estudo conceitual?`,
+                        options: [
+                            'Memorizar apenas palavras isoladas sem compreender o contexto teórico.',
+                            'Identificar as definições centrais, os conceitos-chave e a tese principal defendida pelo autor.',
+                            'Desconsiderar a estrutura argumentativa do texto.',
+                            'Aplicar conclusões sem verificar os pressupostos do documento.'
+                        ],
+                        correctIndex: 1,
+                        explanation: 'No nível conceitual básico, o domínio de um texto acadêmico exige mapear suas definições centrais e a tese estruturante.'
+                    },
+                    {
+                        level: 'medio',
+                        question: `Ao aplicar os fundamentos apresentados em "${cleanName}" a uma situação-problema prática da disciplina, o estudante deve prioritariamente:`,
+                        options: [
+                            'Articular os conceitos teóricos do texto às variáveis específicas do caso analisado.',
+                            'Ignorar limitações metodológicas apontadas no documento.',
+                            'Substituir o referencial teórico por senso comum.',
+                            'Tratar correlações empíricas como leis absolutas sem critério.'
+                        ],
+                        correctIndex: 0,
+                        explanation: 'O nível intermediário avalia a capacidade de transpor o arcabouço conceitual do PDF para a resolução de problemas contextualizados.'
+                    },
+                    {
+                        level: 'alto',
+                        question: `Em uma análise crítica avançada sobre "${cleanName}", qual critério confere maior rigor acadêmico à avaliação das conclusões do documento?`,
+                        options: [
+                            'Aceitar as conclusões apenas pela extensão do arquivo.',
+                            'Examinar a coerência interna entre premissas, evidências apresentadas e possíveis contra-argumentos teóricos.',
+                            'Descartar qualquer evidência empírica em favor de afirmações genéricas.',
+                            'Restringir a análise apenas à introdução do material.'
+                        ],
+                        correctIndex: 1,
+                        explanation: 'No nível avançado, exige-se avaliação epistemológica e crítica da consistência entre premissas, evidências e conclusões do texto.'
+                    }
+                ]
+            };
+        }
+
+        async function processPdfsWithAI() {
+            if (state.uploadedPdfs.length === 0) return;
+
+            const btnGenerate = document.getElementById('btn-generate-from-pdfs');
+            const btnGenerateIcon = document.getElementById('btn-generate-icon');
+            const btnGenerateLabel = btnGenerate.querySelector('span');
+            const btnClear = document.getElementById('btn-clear-pdfs');
+            const progressBox = document.getElementById('ia-processing-box');
+            const statusEl = document.getElementById('ia-processing-status');
+            const substepEl = document.getElementById('ia-processing-substep');
+            const timerEl = document.getElementById('ia-processing-timer');
+            const pctEl = document.getElementById('ia-processing-pct');
+            const barEl = document.getElementById('ia-processing-bar');
+            const courseContext = document.getElementById('ia-course-context').value.trim();
+
+            btnGenerate.disabled = true;
+            if (btnClear) btnClear.disabled = true;
+            if (btnGenerateIcon) btnGenerateIcon.className = 'fa-solid fa-spinner fa-spin';
+            if (btnGenerateLabel) btnGenerateLabel.innerText = 'IA Analisando PDFs...';
+
+            progressBox.classList.remove('hidden');
+            pctEl.innerText = '5%';
+            barEl.style.width = '5%';
+            statusEl.innerText = 'Preparando documentos para análise com Gemini IA...';
+            substepEl.innerHTML = '<i class="fa-solid fa-file-lines mr-1 text-cyan-500"></i> Extraindo estrutura textual e contexto acadêmico...';
+            progressBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            let elapsedSeconds = 0;
+            if (timerEl) timerEl.innerText = '0s';
+            const elapsedInterval = setInterval(() => {
+                elapsedSeconds++;
+                if (timerEl) timerEl.innerText = `${elapsedSeconds}s`;
+            }, 1000);
+
+            const targets = state.uploadedPdfs.filter(p => !p.analyzed);
+            const listToProcess = targets.length > 0 ? targets : state.uploadedPdfs;
+
+            try {
+                for (let i = 0; i < listToProcess.length; i++) {
+                    const pdf = listToProcess[i];
+                    pdf.processing = true;
+                    renderUploadedPdfList();
+
+                    const startPct = Math.max(10, Math.round((i / listToProcess.length) * 100));
+                    statusEl.innerText = `Analisando "${pdf.name}" (${i + 1} de ${listToProcess.length})...`;
+                    substepEl.innerHTML = `<i class="fa-solid fa-brain mr-1 text-brand-500"></i> Gerando síntese e 3 questões objetivas (Fácil, Médio e Difícil) para <strong>${pdf.name}</strong>...`;
+                    pctEl.innerText = `${startPct}%`;
+                    barEl.style.width = `${startPct}%`;
+
+                    const generated = await callGeminiForPdfAnalysis(pdf, courseContext);
+
+                    // Remove módulo anterior desse mesmo PDF, se houver
+                    modules = modules.filter(m => m.pdfId !== pdf.id);
+
+                    modules.unshift({
+                        id: 'mod-' + pdf.id,
+                        pdfId: pdf.id,
+                        subject: 'pdf_ia',
+                        isFromPdf: true,
+                        sourceLabel: `PDF: ${pdf.name}`,
+                        title: generated.moduleTitle,
+                        duration: '25 min',
+                        status: 'recommended',
+                        masteryRatio: 0,
+                        adaptiveReason: `Gerado pela IA a partir do arquivo "${pdf.name}" com 3 níveis de dificuldade.`,
+                        theory: generated.theoryHtml,
+                        examTip: generated.examTip,
+                        questions: generated.questions
+                    });
+
+                    pdf.processing = false;
+                    pdf.analyzed = true;
+
+                    const donePct = Math.round(((i + 1) / listToProcess.length) * 100);
+                    pctEl.innerText = `${donePct}%`;
+                    barEl.style.width = `${donePct}%`;
+                    renderUploadedPdfList();
+                }
+
+                statusEl.innerText = 'Análise concluída! Montando suas trilhas adaptativas...';
+                substepEl.innerHTML = '<i class="fa-solid fa-circle-check mr-1 text-emerald-500"></i> Todos os módulos foram criados com sucesso.';
+
+                await new Promise(res => setTimeout(res, 650));
+
+                recalculateSubjectMasteryFromModules('pdf_ia');
+                reclassifyModulesByMastery();
+                selectSubject('pdf_ia');
+                renderMasteryBars();
+                updateGlobalStats();
+                closePdfStudioModal();
+                showToast(`${listToProcess.length} trilha(s) criada(s) pela IA com questões de nível fácil, médio e difícil!`, 'success');
+            } catch (err) {
+                showToast('Ocorreu um imprevisto ao processar os PDFs. Tente novamente.', 'error');
+            } finally {
+                clearInterval(elapsedInterval);
+                listToProcess.forEach(p => { p.processing = false; });
+                progressBox.classList.add('hidden');
+                if (btnClear) btnClear.disabled = false;
+                if (btnGenerateIcon) btnGenerateIcon.className = 'fa-solid fa-microchip';
+                btnGenerate.disabled = false;
+                renderUploadedPdfList();
+            }
+        }
+
+        // =====================================================================
+        // MOTOR ADAPTATIVO INDEPENDENTE POR EIXO & RENDERIZAÇÃO DA TRILHA
+        // =====================================================================
+        function isDiagnosticZeroed() {
+            return (
+                state.mastery.pdf_ia === 0 &&
+                state.mastery.metodologia === 0 &&
+                state.mastery.quantitativa === 0 &&
+                state.mastery.critica === 0 &&
+                !state.hasCalibrated
+            );
+        }
+
+        function isSubjectEvaluated(subject) {
+            return Boolean(state.evaluatedSubjects[subject] || state.mastery[subject] > 0);
+        }
+
+        function recalculateSubjectMasteryFromModules(subject) {
+            const axisModules = modules.filter(m => m.subject === subject);
+            if (axisModules.length === 0) {
+                state.mastery[subject] = 0;
+                return;
+            }
+
+            const attemptedModules = axisModules.filter(m => (m.masteryRatio || 0) > 0 || m.status === 'completed' || m.status === 'reinforcement');
+            if (attemptedModules.length === 0) {
+                return;
+            }
+
+            const totalRatio = axisModules.reduce((acc, m) => acc + (m.masteryRatio || 0), 0);
+            state.mastery[subject] = Math.min(100, Math.round((totalRatio / axisModules.length) * 100));
+        }
+
+        function reclassifyModulesByMastery() {
+            modules.forEach(mod => {
+                const subjMastery = state.mastery[mod.subject];
+                const subjName = subjectMeta[mod.subject].name;
+                const evaluated = isSubjectEvaluated(mod.subject);
+                const axisCount = modules.filter(m => m.subject === mod.subject).length;
+
+                if (!evaluated) {
+                    if (mod.status !== 'completed') {
+                        mod.status = mod.isFromPdf ? 'recommended' : 'available';
+                    }
+                    mod.adaptiveReason = mod.isFromPdf
+                        ? `Gerado pela IA a partir de "${mod.sourceLabel.replace('PDF: ', '')}". Faça as questões para calibrar este eixo.`
+                        : `Eixo ainda não avaliado. Explore este módulo para mapear seu nível em ${subjName}.`;
+                    return;
+                }
+
+                // Preserva módulos já concluídos com êxito pelo estudante
+                if (mod.status === 'completed') {
+                    mod.adaptiveReason = `Módulo dominado! Progresso acumulado no eixo ${subjName}: ${subjMastery}% (${axisCount} módulo(s) no eixo).`;
+                    return;
+                }
+
+                if (subjMastery < 40) {
+                    if (mod.status === 'reinforcement') {
+                        mod.adaptiveReason = `Reforço prioritário: revise os conceitos deste módulo (${subjMastery}% de domínio no eixo ${subjName}).`;
+                    } else {
+                        mod.status = 'recommended';
+                        mod.adaptiveReason = `Recomendado para avançar no eixo ${subjName} (atualmente em ${subjMastery}% de ${axisCount} módulo(s)).`;
+                    }
+                } else if (subjMastery < 70) {
+                    mod.status = 'recommended';
+                    mod.adaptiveReason = `Recomendado para consolidar seu domínio (${subjMastery}%) no eixo ${subjName}.`;
+                } else {
+                    if (mod.status === 'reinforcement') {
+                        mod.status = 'recommended';
+                    }
+                    mod.adaptiveReason = `Bom domínio (${subjMastery}%) no eixo ${subjName}. Mantido para revisão ativa.`;
+                }
+            });
+        }
+
+        function getPriorityScore(mod) {
+            const targetWeights = {
+                PROVAS: { pdf_ia: 28, quantitativa: 16, metodologia: 10, critica: 10 },
+                ENADE: { critica: 26, quantitativa: 20, pdf_ia: 14, metodologia: 10 },
+                POS: { metodologia: 28, critica: 24, pdf_ia: 14, quantitativa: 10 },
+                PESQUISA: { critica: 26, metodologia: 22, pdf_ia: 18, quantitativa: 8 }
+            };
+            const weights = targetWeights[state.academicTarget] || targetWeights.PROVAS;
+            const metaBonus = weights[mod.subject] || 0;
+
+            const evaluated = isSubjectEvaluated(mod.subject);
+            if (!evaluated) {
+                return (mod.isFromPdf ? 35 : 15) + metaBonus;
+            }
+
+            const subjMastery = state.mastery[mod.subject];
+            let score = (100 - subjMastery) + metaBonus;
+            if (mod.isFromPdf) score += 25;
+            if (mod.status === 'reinforcement') score += 45;
+            if (mod.status === 'recommended') score += 20;
+            if (mod.status === 'completed') score -= 65;
+            return score;
+        }
+
+        function renderMasteryBars() {
+            const container = document.getElementById('subject-mastery-bars');
+            if (!container) return;
+            container.innerHTML = '';
+
+            Object.keys(subjectMeta).forEach(key => {
+                const meta = subjectMeta[key];
+                const pct = state.mastery[key];
+                const evaluated = isSubjectEvaluated(key);
+                const isPriority = evaluated && pct < 65;
+
+                const row = document.createElement('div');
+                row.className = 'space-y-1.5';
+                row.innerHTML = `
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                            <i class="fa-solid ${meta.icon} text-slate-400 w-3.5 text-center"></i>
+                            ${meta.name}
+                        </span>
+                        <div class="flex items-center gap-2">
+                            ${!evaluated ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[10px] font-medium">Não avaliado</span>' : ''}
+                            ${isPriority ? '<span class="px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[10px] font-bold">Prioridade</span>' : ''}
+                            <span class="font-bold text-slate-900 dark:text-white">${pct}%</span>
+                        </div>
+                    </div>
+                    <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div class="${meta.color} h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function renderTrail() {
+            const container = document.getElementById('trail-container');
+            if (!container) return;
+
+            let filtered = modules.filter(m => state.selectedSubject === 'all' || m.subject === state.selectedSubject);
+
+            if (state.filterMode === 'recommended') {
+                filtered = [...filtered].sort((a, b) => getPriorityScore(b) - getPriorityScore(a));
+            }
+
+            container.innerHTML = '';
+
+            if (filtered.length === 0 && state.selectedSubject === 'pdf_ia') {
+                container.innerHTML = `
+                    <div class="col-span-full bg-white dark:bg-slate-900 rounded-3xl p-8 border border-dashed border-cyan-400/70 text-center space-y-3">
+                        <div class="w-12 h-12 rounded-2xl bg-cyan-500/10 text-cyan-500 flex items-center justify-center text-xl mx-auto">
+                            <i class="fa-solid fa-file-pdf"></i>
+                        </div>
+                        <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Nenhum PDF analisado ainda</h3>
+                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                            Envie até 8 arquivos PDF da sua disciplina para a IA gerar resumos e questões nos níveis fácil, médio e difícil.
+                        </p>
+                        <button onclick="openPdfStudioModal()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-cyan-600 text-white font-bold text-xs sm:text-sm shadow-md">
+                            Abrir Estúdio PDF + IA
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(mod => {
+                const meta = subjectMeta[mod.subject];
+
+                const statusBadgeMap = {
+                    reinforcement: {
+                        label: 'Reforço',
+                        icon: 'fa-shield-halved',
+                        cls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300',
+                        border: 'border-amber-300/80 dark:border-amber-700/60',
+                        btnLabel: 'Reforçar Conteúdo',
+                        btnCls: 'bg-amber-500 hover:bg-amber-600 text-white'
+                    },
+                    recommended: {
+                        label: mod.isFromPdf ? 'IA • PDF' : 'Recomendado',
+                        icon: mod.isFromPdf ? 'fa-brain' : 'fa-sparkles',
+                        cls: mod.isFromPdf
+                            ? 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/50 dark:text-cyan-300'
+                            : 'bg-brand-100 text-brand-700 dark:bg-brand-900/50 dark:text-brand-300',
+                        border: mod.isFromPdf
+                            ? 'border-cyan-400/70 dark:border-cyan-700/60'
+                            : 'border-brand-300/80 dark:border-brand-700/60',
+                        btnLabel: 'Estudar Módulo',
+                        btnCls: 'bg-brand-600 hover:bg-brand-700 text-white'
+                    },
+                    completed: {
+                        label: 'Dominado',
+                        icon: 'fa-circle-check',
+                        cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300',
+                        border: 'border-emerald-300/80 dark:border-emerald-700/60',
+                        btnLabel: 'Revisar Síntese',
+                        btnCls: 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
+                    },
+                    available: {
+                        label: 'Disponível',
+                        icon: 'fa-compass',
+                        cls: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+                        border: 'border-slate-200 dark:border-slate-800',
+                        btnLabel: 'Estudar Módulo',
+                        btnCls: 'bg-brand-600 hover:bg-brand-700 text-white'
+                    }
+                };
+
+                const st = statusBadgeMap[mod.status] || statusBadgeMap.available;
+
+                const card = document.createElement('article');
+                card.className = `bg-white dark:bg-slate-900 rounded-3xl p-6 border ${st.border} shadow-sm hover:shadow-md transition flex flex-col justify-between gap-5`;
+                card.innerHTML = `
+                    <div class="space-y-3.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${meta.badgeClass}">
+                                <i class="fa-solid ${meta.icon} mr-1"></i> ${meta.name}
+                            </span>
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 ${st.cls}">
+                                <i class="fa-solid ${st.icon}"></i> ${st.label}
+                            </span>
+                        </div>
+
+                        <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white leading-snug">
+                            ${mod.title}
+                        </h3>
+
+                        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                            ${mod.adaptiveReason}
+                        </p>
+                    </div>
+
+                    <div class="space-y-4 pt-2">
+                        <div class="flex items-center justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400 pt-3 border-t border-slate-100 dark:border-slate-800">
+                            <span class="truncate max-w-[60%]" title="${mod.sourceLabel}"><i class="fa-solid fa-bookmark mr-1"></i> ${mod.sourceLabel}</span>
+                            <span><i class="fa-solid fa-layer-group mr-1"></i> 3 Níveis (Fácil/Médio/Difícil)</span>
+                        </div>
+
+                        <button onclick="openStudyModal('${mod.id}')" class="w-full py-3 px-4 rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 ${st.btnCls}">
+                            <span>${st.btnLabel}</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            updatePdfCounters();
+        }
+
+        function updateGlobalStats() {
+            const accuracyEl = document.getElementById('user-accuracy');
+            const levelEl = document.getElementById('user-global-level');
+            const recTextEl = document.getElementById('adaptive-recommendation-text');
+            const calBtnLabel = document.getElementById('calibration-btn-label');
+
+            if (calBtnLabel) {
+                calBtnLabel.innerText = isDiagnosticZeroed() ? 'Calibrar' : 'Recalibrar';
+            }
+
+            if (state.totalAnswered === 0) {
+                accuracyEl.innerText = '—';
+            } else {
+                const acc = Math.round((state.totalCorrect / state.totalAnswered) * 100);
+                accuracyEl.innerText = `${acc}%`;
+            }
+
+            updatePdfCounters();
+
+            const evaluatedKeys = Object.keys(state.mastery).filter(k => isSubjectEvaluated(k));
+            const avg = evaluatedKeys.length > 0
+                ? Math.round(evaluatedKeys.reduce((acc, k) => acc + state.mastery[k], 0) / evaluatedKeys.length)
+                : 0;
+
+            const targetNames = {
+                PROVAS: 'Provas & Semestre (P1/P2)',
+                ENADE: 'ENADE / Exame de Ordem',
+                POS: 'Pós-Graduação / Mestrado',
+                PESQUISA: 'Seminários & Artigos'
+            };
+            const currentTargetLabel = targetNames[state.academicTarget] || state.academicTarget;
+
+            if (evaluatedKeys.length === 0) {
+                levelEl.innerText = 'Aguardando Diagnóstico';
+                recTextEl.innerHTML = `Foco ativo em <strong>${currentTargetLabel}</strong>. Envie até <strong>8 PDFs</strong> em <em>Meus PDFs</em> para gerar questões inéditas nos níveis fácil, médio e difícil, ou explore as trilhas universitárias abaixo.`;
+            } else {
+                if (avg < 40) levelEl.innerText = 'Construção de Base';
+                else if (avg < 70) levelEl.innerText = 'Consolidação (' + avg + '%)';
+                else levelEl.innerText = 'Alta Performance (' + avg + '%)';
+
+                const lowestKey = evaluatedKeys.reduce((a, b) =>
+                    state.mastery[a] <= state.mastery[b] ? a : b
+                );
+                const lowestMeta = subjectMeta[lowestKey];
+                recTextEl.innerHTML = `Com base nos eixos avaliados (${avg}% de média) e na meta <strong>${currentTargetLabel}</strong>, priorizamos <strong>${lowestMeta.name}</strong> (${state.mastery[lowestKey]}%) na sua fila de estudos.`;
+            }
+        }
+
+        function selectSubject(subject) {
+            state.selectedSubject = subject;
+            document.querySelectorAll('.subject-tab').forEach(btn => {
+                const isSelected = btn.getAttribute('data-subject') === subject;
+                if (isSelected) {
+                    btn.className = 'subject-tab active px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm';
+                } else {
+                    btn.className = 'subject-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-brand-500';
+                }
+            });
+            renderTrail();
+        }
+
+        function setFilterMode(mode) {
+            state.filterMode = mode;
+            const btnRec = document.getElementById('btn-filter-rec');
+            const btnAll = document.getElementById('btn-filter-all');
+
+            if (mode === 'recommended') {
+                btnRec.className = 'px-3 py-1.5 rounded-lg font-semibold bg-brand-600 text-white transition';
+                btnAll.className = 'px-3 py-1.5 rounded-lg font-semibold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition';
+            } else {
+                btnAll.className = 'px-3 py-1.5 rounded-lg font-semibold bg-brand-600 text-white transition';
+                btnRec.className = 'px-3 py-1.5 rounded-lg font-semibold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition';
+            }
+            renderTrail();
+        }
+
+        function startNextRecommendedLesson() {
+            const sorted = [...modules].sort((a, b) => getPriorityScore(b) - getPriorityScore(a));
+            if (sorted.length > 0) {
+                openStudyModal(sorted[0].id);
+            }
+        }
+
+        // =====================================================================
+        // MODAL DE ESTUDO & BATERIA PROGRESSIVA (BAIXO -> MÉDIO -> ALTO)
+        // =====================================================================
+        function openStudyModal(nodeId) {
+            const mod = modules.find(m => m.id === nodeId);
+            if (!mod) return;
+
+            state.activeNodeId = nodeId;
+            state.activeQuestionIdx = 0;
+            state.activeModuleCorrectCount = 0;
+            state.activeModuleAnswers = [];
+            state.selectedOptionIndex = null;
+
+            const meta = subjectMeta[mod.subject];
+            const subjBadge = document.getElementById('modal-subject-badge');
+            subjBadge.innerText = meta.name;
+            subjBadge.className = `px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider ${meta.badgeClass}`;
+
+            document.getElementById('modal-source-badge').innerText = mod.sourceLabel;
+            document.getElementById('modal-title').innerText = mod.title;
+            document.getElementById('modal-adaptive-reason').querySelector('span').innerText = mod.adaptiveReason;
+            document.getElementById('modal-theory-content').innerHTML = mod.theory;
+            document.getElementById('modal-exam-tip').innerText = mod.examTip;
+
+            const goQuizLabel = document.getElementById('btn-go-to-quiz')?.querySelector('span');
+            if (goQuizLabel) {
+                goQuizLabel.innerText = 'Iniciar Questões Progressivas (Fácil → Difícil)';
+            }
+
+            document.getElementById('step-theory').classList.remove('hidden');
+            document.getElementById('step-quiz').classList.add('hidden');
+            document.getElementById('study-modal').classList.remove('hidden');
+        }
+
+        function closeStudyModal() {
+            document.getElementById('study-modal').classList.add('hidden');
+            state.activeNodeId = null;
+        }
+
+        function goToQuizStep() {
+            document.getElementById('step-theory').classList.add('hidden');
+            document.getElementById('step-quiz').classList.remove('hidden');
+            renderModuleQuestion();
+        }
+
+        function renderModuleQuestion() {
+            const mod = modules.find(m => m.id === state.activeNodeId);
+            if (!mod) return;
+
+            const qObj = mod.questions[state.activeQuestionIdx];
+            const totalQ = mod.questions.length;
+            const savedAnswer = state.activeModuleAnswers[state.activeQuestionIdx] || null;
+            state.selectedOptionIndex = savedAnswer ? savedAnswer.selectedIndex : null;
+
+            document.getElementById('quiz-progress-label').innerText = `QUESTÃO ${state.activeQuestionIdx + 1} DE ${totalQ}`;
+            document.getElementById('quiz-score-pill').innerText = `Acertos no módulo: ${state.activeModuleCorrectCount}/${totalQ}`;
+
+            const levelStyles = {
+                baixo: { label: 'Nível Fácil', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300' },
+                medio: { label: 'Nível Médio', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300' },
+                alto: { label: 'Nível Difícil', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300' }
+            };
+            const lv = levelStyles[qObj.level] || levelStyles.medio;
+            const pill = document.getElementById('quiz-level-pill');
+            pill.innerText = lv.label;
+            pill.className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold ${lv.cls}`;
+
+            document.getElementById('quiz-question-text').innerText = qObj.question;
+
+            const feedbackBox = document.getElementById('quiz-feedback');
+            const submitBtn = document.getElementById('btn-submit-answer');
+            const nextQBtn = document.getElementById('btn-next-module-q');
+            const finishBtn = document.getElementById('btn-finish-node');
+
+            const optionsEl = document.getElementById('quiz-options');
+            optionsEl.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            qObj.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+
+                let extraClasses = '';
+                if (savedAnswer) {
+                    btn.disabled = true;
+                    if (idx === qObj.correctIndex) {
+                        extraClasses = 'border-emerald-500 bg-emerald-50/80 dark:bg-emerald-950/40 ring-2 ring-emerald-500/20';
+                    } else if (idx === savedAnswer.selectedIndex && !savedAnswer.isCorrect) {
+                        extraClasses = 'border-rose-500 bg-rose-50/80 dark:bg-rose-950/40 ring-2 ring-rose-500/20';
+                    } else {
+                        extraClasses = 'opacity-65';
+                    }
+                }
+
+                btn.className = `study-opt-btn w-full text-left p-4 rounded-2xl border border-slate-200 dark:border-slate-700 ${savedAnswer ? 'cursor-default ' + extraClasses : 'hover:border-brand-500'} transition flex items-start gap-3 text-sm`;
+                btn.innerHTML = `
+                    <span class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold text-xs flex items-center justify-center shrink-0">${letters[idx]}</span>
+                    <span class="text-slate-800 dark:text-slate-200 pt-0.5">${opt}</span>
+                `;
+
+                if (!savedAnswer) {
+                    btn.onclick = () => {
+                        state.selectedOptionIndex = idx;
+                        document.querySelectorAll('.study-opt-btn').forEach(b => {
+                            b.classList.remove('border-brand-600', 'bg-brand-50/70', 'dark:bg-brand-950/40', 'ring-2', 'ring-brand-500/20');
+                        });
+                        btn.classList.add('border-brand-600', 'bg-brand-50/70', 'dark:bg-brand-950/40', 'ring-2', 'ring-brand-500/20');
+                        submitBtn.disabled = false;
+                    };
+                }
+
+                optionsEl.appendChild(btn);
+            });
+
+            if (savedAnswer) {
+                renderQuestionFeedback(mod, qObj, savedAnswer.isCorrect, false);
+                submitBtn.classList.add('hidden');
+                if (state.activeQuestionIdx < totalQ - 1) {
+                    nextQBtn.classList.remove('hidden');
+                    finishBtn.classList.add('hidden');
+                } else {
+                    nextQBtn.classList.add('hidden');
+                    finishBtn.classList.remove('hidden');
+                }
+            } else {
+                feedbackBox.classList.add('hidden');
+                submitBtn.classList.remove('hidden');
+                submitBtn.disabled = true;
+                nextQBtn.classList.add('hidden');
+                finishBtn.classList.add('hidden');
+            }
+        }
+
+        function renderQuestionFeedback(mod, qObj, isCorrect, applyScoreDelta) {
+            const axisModules = modules.filter(m => m.subject === mod.subject);
+            const axisCount = Math.max(1, axisModules.length);
+            const levelWeights = { baixo: 1, medio: 1.5, alto: 2 };
+            const totalModuleWeight = mod.questions.reduce((acc, q) => acc + (levelWeights[q.level] || 1), 0);
+
+            if (applyScoreDelta) {
+                let earnedWeight = 0;
+                state.activeModuleAnswers.forEach((ans, idx) => {
+                    if (ans && ans.isCorrect) {
+                        const qItem = mod.questions[idx];
+                        earnedWeight += levelWeights[qItem?.level] || 1;
+                    }
+                });
+
+                mod.masteryRatio = totalModuleWeight > 0 ? Math.min(1, earnedWeight / totalModuleWeight) : 0;
+                recalculateSubjectMasteryFromModules(mod.subject);
+            }
+
+            const stepContributionPct = Math.round(((levelWeights[qObj.level] || 1) / totalModuleWeight) * (100 / axisCount));
+
+            const feedbackBox = document.getElementById('quiz-feedback');
+            const feedbackTitle = document.getElementById('quiz-feedback-title');
+            const feedbackExp = document.getElementById('quiz-feedback-explanation');
+            const adaptiveAction = document.getElementById('quiz-adaptive-action');
+
+            feedbackBox.classList.remove(
+                'hidden',
+                'bg-emerald-50', 'border-emerald-200', 'text-emerald-900',
+                'dark:bg-emerald-950/40', 'dark:border-emerald-800', 'dark:text-emerald-200',
+                'bg-amber-50', 'border-amber-200', 'text-amber-900',
+                'dark:bg-amber-950/40', 'dark:border-amber-800', 'dark:text-amber-200'
+            );
+
+            if (isCorrect) {
+                feedbackBox.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'dark:bg-emerald-950/40', 'dark:border-emerald-800', 'dark:text-emerald-200');
+                feedbackTitle.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-500"></i> Resposta Correta! (+${stepContributionPct}% proporcional em ${subjectMeta[mod.subject].name})`;
+                adaptiveAction.innerText = `Domínio proporcional do eixo (${axisCount} módulo(s)): ${state.mastery[mod.subject]}%`;
+            } else {
+                feedbackBox.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-900', 'dark:bg-amber-950/40', 'dark:border-amber-800', 'dark:text-amber-200');
+                feedbackTitle.innerHTML = '<i class="fa-solid fa-shield-halved text-amber-500"></i> Atenção à Fundamentação Teórica';
+                adaptiveAction.innerText = `Domínio atual no eixo: ${state.mastery[mod.subject]}% • Revise este tópico`;
+            }
+
+            feedbackExp.innerText = qObj.explanation;
+        }
+
+        function backToTheoryStep() {
+            const goQuizLabel = document.getElementById('btn-go-to-quiz')?.querySelector('span');
+            if (goQuizLabel && state.activeModuleAnswers.length > 0) {
+                goQuizLabel.innerText = `Voltar para Questões (${state.activeQuestionIdx + 1}/3)`;
+            }
+            document.getElementById('step-quiz').classList.add('hidden');
+            document.getElementById('step-theory').classList.remove('hidden');
+        }
+
+        function submitQuizAnswer() {
+            const mod = modules.find(m => m.id === state.activeNodeId);
+            if (!mod || state.selectedOptionIndex === null) return;
+
+            // Evita contabilizar duas vezes caso já tenha sido respondida
+            if (state.activeModuleAnswers[state.activeQuestionIdx]) return;
+
+            const qObj = mod.questions[state.activeQuestionIdx];
+            const isCorrect = state.selectedOptionIndex === qObj.correctIndex;
+
+            state.activeModuleAnswers[state.activeQuestionIdx] = {
+                selectedIndex: state.selectedOptionIndex,
+                isCorrect
+            };
+
+            state.totalAnswered++;
+            state.hasCalibrated = true;
+            state.evaluatedSubjects[mod.subject] = true;
+
+            if (isCorrect) {
+                state.totalCorrect++;
+                state.activeModuleCorrectCount++;
+            }
+
+            renderQuestionFeedback(mod, qObj, isCorrect, true);
+
+            // Destaca visualmente a alternativa marcada e a correta, bloqueando alteração
+            document.querySelectorAll('.study-opt-btn').forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove('hover:border-brand-500', 'border-brand-600', 'bg-brand-50/70', 'dark:bg-brand-950/40', 'ring-2', 'ring-brand-500/20');
+                btn.classList.add('cursor-default');
+                if (idx === qObj.correctIndex) {
+                    btn.classList.add('border-emerald-500', 'bg-emerald-50/80', 'dark:bg-emerald-950/40', 'ring-2', 'ring-emerald-500/20');
+                } else if (idx === state.selectedOptionIndex && !isCorrect) {
+                    btn.classList.add('border-rose-500', 'bg-rose-50/80', 'dark:bg-rose-950/40', 'ring-2', 'ring-rose-500/20');
+                } else {
+                    btn.classList.add('opacity-65');
+                }
+            });
+
+            document.getElementById('quiz-score-pill').innerText = `Acertos no módulo: ${state.activeModuleCorrectCount}/${mod.questions.length}`;
+            document.getElementById('btn-submit-answer').classList.add('hidden');
+
+            if (state.activeQuestionIdx < mod.questions.length - 1) {
+                document.getElementById('btn-next-module-q').classList.remove('hidden');
+            } else {
+                // Concluiu as 3 questões do módulo (baixo, médio, alto): exige 100% para Dominado
+                const allCorrect = state.activeModuleCorrectCount === mod.questions.length;
+                mod.status = allCorrect ? 'completed' : 'reinforcement';
+                recalculateSubjectMasteryFromModules(mod.subject);
+                document.getElementById('btn-finish-node').classList.remove('hidden');
+            }
+
+            reclassifyModulesByMastery();
+            renderMasteryBars();
+            renderTrail();
+            updateGlobalStats();
+        }
+
+        function advanceModuleQuestion() {
+            const mod = modules.find(m => m.id === state.activeNodeId);
+            if (!mod) return;
+            if (state.activeQuestionIdx < mod.questions.length - 1) {
+                state.activeQuestionIdx++;
+                renderModuleQuestion();
+            }
+        }
+
+        // =====================================================================
+        // MODAL DE AJUDA / MANUAL DE UTILIZAÇÃO
+        // =====================================================================
+        function openHelpModal() {
+            switchHelpTab('pdf-ai');
+            document.getElementById('help-modal').classList.remove('hidden');
+        }
+
+        function closeHelpModal() {
+            document.getElementById('help-modal').classList.add('hidden');
+        }
+
+        function switchHelpTab(tabKey) {
+            document.querySelectorAll('.help-section').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById(`help-section-${tabKey}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.help-nav-btn').forEach(btn => {
+                const isSelected = btn.getAttribute('data-help-tab') === tabKey;
+                if (isSelected) {
+                    btn.className = 'help-nav-btn active text-left px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2.5 bg-brand-600 text-white shadow-sm transition';
+                } else {
+                    btn.className = 'help-nav-btn text-left px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2.5 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/60 transition';
+                }
+            });
+        }
+
+        // Atalho ESC
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeHelpModal();
+                closeDiagnosticModal();
+                closeResetModal();
+                closePdfStudioModal();
+                if (!document.getElementById('study-modal').classList.contains('hidden')) {
+                    closeStudyModal();
+                }
+            }
+        });
+
+        // =====================================================================
+        // CALIBRAGEM DIAGNÓSTICA (AVALIAÇÃO RANDOMIZADA + PERCEPÇÃO MANUAL)
+        // =====================================================================
+        const diagQuizState = {
+            questions: [],
+            currentIndex: 0,
+            selectedOption: null,
+            answers: [],
+            computedMastery: null
+        };
+
+        function openDiagnosticModal() {
+            ['pdf_ia', 'metodologia', 'quantitativa', 'critica'].forEach(key => {
+                const rangeEl = document.getElementById(`range-${key}`);
+                const valEl = document.getElementById(`val-${key}`);
+                if (rangeEl && valEl) {
+                    rangeEl.value = state.mastery[key] || 0;
+                    valEl.innerText = (state.mastery[key] || 0) + '%';
+                }
+            });
+
+            resetDiagnosticQuizViews();
+            switchDiagnosticTab('quiz');
+            document.getElementById('diagnostic-modal').classList.remove('hidden');
+        }
+
+        function closeDiagnosticModal() {
+            document.getElementById('diagnostic-modal').classList.add('hidden');
+        }
+
+        function switchDiagnosticTab(tab) {
+            const btnQuiz = document.getElementById('tab-diag-quiz');
+            const btnManual = document.getElementById('tab-diag-manual');
+            const panelQuiz = document.getElementById('diag-panel-quiz');
+            const panelManual = document.getElementById('diag-panel-manual');
+
+            if (tab === 'quiz') {
+                btnQuiz.className = 'py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 bg-white dark:bg-slate-900 text-brand-600 dark:text-brand-400 shadow-sm transition';
+                btnManual.className = 'py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
+                panelQuiz.classList.remove('hidden');
+                panelManual.classList.add('hidden');
+            } else {
+                btnManual.className = 'py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 bg-white dark:bg-slate-900 text-brand-600 dark:text-brand-400 shadow-sm transition';
+                btnQuiz.className = 'py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
+                panelManual.classList.remove('hidden');
+                panelQuiz.classList.add('hidden');
+            }
+        }
+
+        function resetDiagnosticQuizViews() {
+            document.getElementById('diag-quiz-intro').classList.remove('hidden');
+            document.getElementById('diag-quiz-runner').classList.add('hidden');
+            document.getElementById('diag-quiz-result').classList.add('hidden');
+            document.getElementById('diag-mode-selector').classList.remove('hidden');
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function startDiagnosticQuiz() {
+            // Reúne questões de todos os módulos disponíveis (incluindo os gerados a partir dos PDFs do aluno!)
+            let pool = [];
+            modules.forEach(mod => {
+                mod.questions.forEach(q => {
+                    pool.push({
+                        subject: mod.subject,
+                        source: mod.sourceLabel,
+                        level: q.level,
+                        question: q.question,
+                        options: q.options,
+                        correctIndex: q.correctIndex
+                    });
+                });
+            });
+
+            diagQuizState.questions = shuffleArray(pool).slice(0, Math.min(12, pool.length));
+            diagQuizState.currentIndex = 0;
+            diagQuizState.selectedOption = null;
+            diagQuizState.answers = [];
+            diagQuizState.computedMastery = null;
+
+            document.getElementById('diag-mode-selector').classList.add('hidden');
+            document.getElementById('diag-quiz-intro').classList.add('hidden');
+            document.getElementById('diag-quiz-result').classList.add('hidden');
+            document.getElementById('diag-quiz-runner').classList.remove('hidden');
+
+            renderDiagnosticQuestion();
+        }
+
+        function renderDiagnosticQuestion() {
+            const total = diagQuizState.questions.length;
+            const idx = diagQuizState.currentIndex;
+            const q = diagQuizState.questions[idx];
+            const meta = subjectMeta[q.subject];
+
+            diagQuizState.selectedOption = null;
+
+            const badge = document.getElementById('diag-q-badge');
+            badge.innerText = meta.name;
+            badge.className = `px-2.5 py-1 rounded-lg font-bold ${meta.badgeClass}`;
+
+            const levelMap = {
+                baixo: { label: 'Nível Fácil', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300' },
+                medio: { label: 'Nível Médio', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300' },
+                alto: { label: 'Nível Difícil', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300' }
+            };
+            const lv = levelMap[q.level] || levelMap.medio;
+            const levelEl = document.getElementById('diag-q-level');
+            levelEl.innerText = lv.label;
+            levelEl.className = `px-2 py-0.5 rounded-md font-bold text-[11px] ${lv.cls}`;
+
+            document.getElementById('diag-q-source').innerText = q.source;
+            document.getElementById('diag-q-counter').innerText = `Questão ${idx + 1} de ${total}`;
+            document.getElementById('diag-progress-bar').style.width = `${Math.round(((idx + 1) / total) * 100)}%`;
+            document.getElementById('diag-q-text').innerText = q.question;
+
+            const nextBtn = document.getElementById('btn-diag-next');
+            const nextLabel = document.getElementById('btn-diag-next-label');
+            nextBtn.disabled = true;
+            nextLabel.innerText = idx === total - 1 ? 'Finalizar Diagnóstico' : 'Próxima Questão';
+
+            const optionsContainer = document.getElementById('diag-q-options');
+            optionsContainer.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            q.options.forEach((optText, optIdx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'diag-opt-btn w-full text-left p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-brand-500 transition flex items-start gap-3 text-xs sm:text-sm';
+                btn.innerHTML = `
+                    <span class="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold text-xs flex items-center justify-center shrink-0">${letters[optIdx]}</span>
+                    <span class="text-slate-800 dark:text-slate-200 pt-0.5">${optText}</span>
+                `;
+                btn.onclick = () => {
+                    diagQuizState.selectedOption = optIdx;
+                    document.querySelectorAll('.diag-opt-btn').forEach(b => {
+                        b.classList.remove('border-brand-600', 'bg-brand-50/70', 'dark:bg-brand-950/40', 'ring-2', 'ring-brand-500/20');
+                    });
+                    btn.classList.add('border-brand-600', 'bg-brand-50/70', 'dark:bg-brand-950/40', 'ring-2', 'ring-brand-500/20');
+                    nextBtn.disabled = false;
+                };
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function nextDiagnosticQuestion() {
+            if (diagQuizState.selectedOption === null) return;
+
+            const currentQ = diagQuizState.questions[diagQuizState.currentIndex];
+            const isCorrect = diagQuizState.selectedOption === currentQ.correctIndex;
+
+            diagQuizState.answers.push({
+                subject: currentQ.subject,
+                level: currentQ.level,
+                isCorrect
+            });
+
+            if (diagQuizState.currentIndex < diagQuizState.questions.length - 1) {
+                diagQuizState.currentIndex++;
+                renderDiagnosticQuestion();
+            } else {
+                finishDiagnosticQuiz();
+            }
+        }
+
+        function cancelDiagnosticQuiz() {
+            resetDiagnosticQuizViews();
+        }
+
+        function finishDiagnosticQuiz() {
+            const levelWeights = { baixo: 1, medio: 1.5, alto: 2 };
+            const subjects = ['pdf_ia', 'metodologia', 'quantitativa', 'critica'];
+            const computed = {};
+            let totalCorrect = 0;
+
+            subjects.forEach(subj => {
+                const subjAnswers = diagQuizState.answers.filter(a => a.subject === subj);
+                let earnedWeight = 0;
+                let maxWeight = 0;
+
+                subjAnswers.forEach(ans => {
+                    const w = levelWeights[ans.level] || 1;
+                    maxWeight += w;
+                    if (ans.isCorrect) {
+                        earnedWeight += w;
+                        totalCorrect++;
+                    }
+                });
+
+                computed[subj] = maxWeight > 0 ? Math.round((earnedWeight / maxWeight) * 100) : state.mastery[subj];
+            });
+
+            diagQuizState.computedMastery = computed;
+
+            document.getElementById('diag-quiz-runner').classList.add('hidden');
+            document.getElementById('diag-quiz-result').classList.remove('hidden');
+
+            document.getElementById('diag-result-summary').innerText =
+                `Você acertou ${totalCorrect} de ${diagQuizState.questions.length} questões (ponderadas por nível fácil, médio e difícil).`;
+
+            const breakdownEl = document.getElementById('diag-result-breakdown');
+            breakdownEl.innerHTML = '';
+
+            subjects.forEach(subj => {
+                const meta = subjectMeta[subj];
+                const pct = computed[subj];
+                const card = document.createElement('div');
+                card.className = 'p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between text-xs font-bold">
+                        <span class="text-slate-700 dark:text-slate-200">${meta.name}</span>
+                        <span class="text-brand-600 dark:text-cyan-400">${pct}%</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                        <div class="${meta.color} h-full rounded-full" style="width: ${pct}%"></div>
+                    </div>
+                `;
+                breakdownEl.appendChild(card);
+            });
+        }
+
+        function applyDiagnosticQuizResults() {
+            if (!diagQuizState.computedMastery) return;
+
+            state.mastery = { ...diagQuizState.computedMastery };
+            state.hasCalibrated = true;
+
+            diagQuizState.answers.forEach(ans => {
+                state.evaluatedSubjects[ans.subject] = true;
+            });
+
+            const correctCount = diagQuizState.answers.filter(a => a.isCorrect).length;
+            state.totalAnswered += diagQuizState.answers.length;
+            state.totalCorrect += correctCount;
+
+            reclassifyModulesByMastery();
+            renderMasteryBars();
+            renderTrail();
+            updateGlobalStats();
+
+            closeDiagnosticModal();
+            showToast('Diagnóstico aplicado! Sua trilha universitária foi atualizada.', 'success');
+        }
+
+        function applyCalibration() {
+            state.mastery.pdf_ia = parseInt(document.getElementById('range-pdf_ia').value, 10);
+            state.mastery.metodologia = parseInt(document.getElementById('range-metodologia').value, 10);
+            state.mastery.quantitativa = parseInt(document.getElementById('range-quantitativa').value, 10);
+            state.mastery.critica = parseInt(document.getElementById('range-critica').value, 10);
+            state.hasCalibrated = true;
+            state.evaluatedSubjects = {
+                pdf_ia: true,
+                metodologia: true,
+                quantitativa: true,
+                critica: true
+            };
+
+            reclassifyModulesByMastery();
+            renderMasteryBars();
+            renderTrail();
+            updateGlobalStats();
+
+            closeDiagnosticModal();
+            showToast('Percepção manual salva e trilha adaptativa recalculada!', 'success');
+        }
+
+        // ==========================================
+        // MODAL E FUNÇÃO DE ZERAR TUDO
+        // ==========================================
+        function openResetModal() {
+            document.getElementById('reset-modal').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('reset-modal').classList.add('hidden');
+        }
+
+        function resetApplicationState() {
+            state.hasCalibrated = false;
+            state.evaluatedSubjects = {
+                pdf_ia: false,
+                metodologia: false,
+                quantitativa: false,
+                critica: false
+            };
+            state.mastery = {
+                pdf_ia: 0,
+                metodologia: 0,
+                quantitativa: 0,
+                critica: 0
+            };
+            state.totalAnswered = 0;
+            state.totalCorrect = 0;
+            state.uploadedPdfs = [];
+            state.selectedSubject = 'all';
+            state.filterMode = 'recommended';
+
+            modules = baseUniversityModules.map(m => ({ ...m, status: 'available', masteryRatio: 0 }));
+
+            resetPomodoro();
+            reclassifyModulesByMastery();
+            selectSubject('all');
+            renderMasteryBars();
+            updateGlobalStats();
+
+            closeResetModal();
+            showToast('Aplicação zerada! PDFs removidos e diagnóstico reiniciado para 0%.', 'info');
+        }
+
+        // ==========================================
+        // TIMER POMODORO INTEGRADO
+        // ==========================================
+        let pomodoroSeconds = 25 * 60;
+        let pomodoroInterval = null;
+
+        function updatePomodoroDisplay() {
+            const mins = String(Math.floor(pomodoroSeconds / 60)).padStart(2, '0');
+            const secs = String(pomodoroSeconds % 60).padStart(2, '0');
+            const el = document.getElementById('pomodoro-display');
+            if (el) el.innerText = `${mins}:${secs}`;
+        }
+
+        function togglePomodoro() {
+            const btn = document.getElementById('pomodoro-btn');
+            if (pomodoroInterval) {
+                clearInterval(pomodoroInterval);
+                pomodoroInterval = null;
+                if (btn) btn.innerHTML = '<i class="fa-solid fa-play"></i>';
+            } else {
+                if (btn) btn.innerHTML = '<i class="fa-solid fa-pause"></i>';
+                pomodoroInterval = setInterval(() => {
+                    if (pomodoroSeconds > 0) {
+                        pomodoroSeconds--;
+                        updatePomodoroDisplay();
+                    } else {
+                        clearInterval(pomodoroInterval);
+                        pomodoroInterval = null;
+                        if (btn) btn.innerHTML = '<i class="fa-solid fa-play"></i>';
+                        showToast('Ciclo Pomodoro concluído! Faça uma pausa de 5 minutos.', 'success');
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetPomodoro() {
+            if (pomodoroInterval) {
+                clearInterval(pomodoroInterval);
+                pomodoroInterval = null;
+            }
+            pomodoroSeconds = 25 * 60;
+            updatePomodoroDisplay();
+            const btn = document.getElementById('pomodoro-btn');
+            if (btn) btn.innerHTML = '<i class="fa-solid fa-play"></i>';
+        }
+
+        // ==========================================
+        // INICIALIZAÇÃO DA APLICAÇÃO
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            reclassifyModulesByMastery();
+            renderMasteryBars();
+            renderTrail();
+            updateGlobalStats();
+            updatePomodoroDisplay();
+        });
+    </script>
+</body>
+</html>
